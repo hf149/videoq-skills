@@ -28,6 +28,14 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 
 [架空データと出力例](examples/question-trends/README.md)・[検証範囲](docs/question-trends-verification.md)。ChatGPT版は添付・ダウンロード、Claude版はWeb版の添付とClaude Codeのローカル作業に対応した手順です。ChatGPT版は実登録からサンプルCSVの分析・レポートと分類CSVのダウンロードまで確認済みです。Claude版の一連の分析実行は未検証です。
 
+## 講義の知識グラフ（videoq-learning-map）
+
+VideoQ MCPで講義動画と字幕を参照し、科目全体で何をどの順番で学ぶかを示すHTMLを生成します。各行が1本の動画に対応し、実線の矢印で動画内の説明順、破線の矢印で講義をまたぐ知識のつながりをたどれます。キーワードを選ぶと、その説明が始まる時刻からVideoQで視聴できます。
+
+全体図の「表示の粒度」では、科目を俯瞰する「講義テーマ」、動画内の話題を比べる「主要概念」、個別の場面を探す「キーワード」を選べます。粒度を変えると、親子関係に沿ってノードが展開・集約され、講義間の矢印もその粒度に合わせてまとまります。検索と全画面表示にも対応しています。
+
+[ChatGPT版ZIP](dist/videoq-learning-map-chatgpt.zip) · [Claude版ZIP](dist/videoq-learning-map-claude.zip) · [依頼文の例と粒度の切り替え方](docs/learning-map.md)
+
 ## はじめに
 
 1. 字幕を使う場合は[VideoQ MCP導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)に従い、利用するAIにVideoQ MCPを接続します。質問CSVだけの分析では接続は不要です。
