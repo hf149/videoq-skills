@@ -25,7 +25,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 
 質問本文の列があるCSVだけで分析できます。会話ログの場合は学生とAIの発言を区別し、日時・講義の列があれば対応する集計も行います。主テーマと質問の種類を分類し、先生向けレポートと分類CSVを作成します。VideoQ MCPは、補足候補を字幕と照合するときに使います。
 
-[架空データと出力例](examples/question-trends/README.md)・[検証範囲](docs/question-trends-verification.md)。ChatGPT版は添付・ダウンロード、Claude版はWeb版の添付とClaude Codeのローカル作業に対応した手順です。今回、各サービスへの実登録・一連の分析実行は行っていません。
+[架空データと出力例](examples/question-trends/README.md)・[検証範囲](docs/question-trends-verification.md)。ChatGPT版は添付・ダウンロード、Claude版はWeb版の添付とClaude Codeのローカル作業に対応した手順です。ChatGPT版は実登録からサンプルCSVの分析・レポートと分類CSVのダウンロードまで確認済みです。Claude版の一連の分析実行は未検証です。
 
 ## はじめに
 

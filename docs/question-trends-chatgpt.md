@@ -2,6 +2,8 @@
 
 質問ログのCSVから「何について、どのような質問が多いか」と「次の授業で何を補うか」をまとめます。CSVだけで使えます。VideoQ MCPは、補足候補を講義字幕と照合したい場合に使います。
 
+サンプルCSVによるChatGPTへの実登録・分析・成果物ダウンロードまで確認済みです。[検証範囲](question-trends-verification.md)を参照してください。
+
 ## 登録
 
 1. [ChatGPT用ZIP](../dist/videoq-question-trends-chatgpt.zip)をダウンロードします。
