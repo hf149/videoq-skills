@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+work/
+review-quiz/
+quiz-data/
+teacher/
+config.json
+review-quiz.html
+先生用.zip
+作業データ.zip
