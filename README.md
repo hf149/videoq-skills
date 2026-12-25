@@ -8,6 +8,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 |---|---|---|---|
 | videoq-review-quiz | 講義字幕から学生用の復習問題HTML、先生用の解答・解説、要確認箇所一覧を作成 | [ZIP](dist/videoq-review-quiz-chatgpt.zip)・[使い方](docs/chatgpt.md) | [ZIP](dist/videoq-review-quiz-claude.zip)・[使い方](docs/claude.md) |
 | videoq-question-trends | 質問CSVを分類・集計し、根拠質問IDと具体例付きで授業の補足案を作成。字幕照合は任意 | [ZIP](dist/videoq-question-trends-chatgpt.zip)・[使い方](docs/question-trends-chatgpt.md) | [ZIP](dist/videoq-question-trends-claude.zip)・[使い方](docs/question-trends-claude.md) |
+| videoq-learning-map | 講義テーマ・主要概念・キーワードの粒度を切り替え、知識グラフの各ノードから動画の該当場面を視聴 | [ZIP](dist/videoq-learning-map-chatgpt.zip)・[使い方](docs/learning-map.md) | [ZIP](dist/videoq-learning-map-claude.zip)・[使い方](docs/learning-map.md) |
 
 ## 復習問題作成スキルの版の違い
 
@@ -54,6 +55,8 @@ python3 scripts/package.py chatgpt videoq-review-quiz
 python3 scripts/package.py claude videoq-review-quiz
 python3 scripts/package.py chatgpt videoq-question-trends
 python3 scripts/package.py claude videoq-question-trends
+python3 scripts/package.py chatgpt videoq-learning-map
+python3 scripts/package.py claude videoq-learning-map
 ```
 
 実際の講義の字幕、生成した問題、先生用の解答、学生の質問ログ・分析結果、認証情報はこのリポジトリに保存しないでください。`examples/` は架空データのみです。

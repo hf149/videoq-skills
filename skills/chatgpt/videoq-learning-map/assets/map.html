@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@@TITLE@@ | VideoQ</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #20262e;
+  --muted: #536171;
+  --line: #dbe0e6;
+  --soft: #f6f8fa;
+  --accent: #204f95;
+  --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding-top: 16px; }
+body { margin: 0; background: white; color: var(--ink); font: 15px/1.65 var(--sans); }
+a { color: inherit; }
+button, input { font: inherit; }
+button, summary { cursor: pointer; }
+:focus-visible { outline: 3px solid #4979ba; outline-offset: 2px; }
+button { border: 1px solid #cdd4dd; border-radius: 6px; background: white; color: var(--ink); padding: 6px 12px; font-size: 13px; }
+button:hover { background: var(--soft); }
+header { display: flex; align-items: center; gap: 14px; padding: 12px 4vw; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.brand { color: var(--ink); font: 750 23px/1.2 var(--sans); letter-spacing: -.06em; }
+.bar { width: 1px; height: 17px; background: var(--line); }
+.shell { max-width: 1500px; margin: auto; padding: 0 4vw 3rem; display: grid; grid-template-columns: minmax(175px,216px) minmax(0,1fr); gap: clamp(20px,4vw,64px); }
+aside { align-self: start; position: sticky; top: 0; max-height: 100vh; overflow: auto; padding: 30px 0 20px; }
+aside summary { font-weight: 650; }
+nav { margin-top: 12px; display: grid; gap: 2px; }
+nav a { display: flex; align-items: baseline; gap: 10px; padding: 6px 8px; border-radius: 5px; text-decoration: none; font-size: 13px; }
+nav a:hover, nav a[aria-current] { background: var(--soft); color: var(--accent); }
+nav span, h2>span, time { font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+nav span, h2>span { color: var(--muted); font-size: 12px; }
+main { min-width: 0; }
+.heading { padding: 32px 0 16px; }
+h1 { margin: 0 0 8px; font-size: clamp(27px,3vw,42px); line-height: 1.3; letter-spacing: -.04em; }
+.heading p { margin: 0; color: var(--muted); }
+.counts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; color: var(--muted); font-size: 13px; }
+.counts strong { margin-right: 4px; color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+#finder { margin: 0 0 18px; }
+#finder label { display: inline-block; margin-bottom: 5px; font-size: 14px; font-weight: 650; }
+.input-wrap { display: flex; align-items: center; gap: 12px; padding: 0 10px 0 15px; border: 1px solid #aeb9c6; border-radius: 8px; }
+.input-wrap:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lens { position: relative; width: 14px; height: 14px; border: 1.7px solid var(--muted); border-radius: 50%; flex: none; }
+.lens::after { content: ""; position: absolute; right: -5px; bottom: -2px; transform: rotate(45deg); width: 6px; height: 2px; background: var(--muted); }
+#query { min-width: 0; flex: 1; height: 45px; outline: 0; border: 0; background: transparent; color: var(--ink); font-size: 16px; }
+#query::placeholder { color: #626f7c; }
+#reset-query { border: 0; color: var(--accent); }
+#match-status:not(:empty) { margin-top: 8px; font-size: 13px; color: var(--muted); }
+#matches { list-style: none; margin: 5px 0 0; padding: 0 10px; max-height: 300px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+#matches li { display: flex; gap: 8px; align-items: center; border-bottom: 1px solid var(--line); }
+#matches li:last-child { border: 0; }
+#matches a { min-width: 0; flex: 1; padding: 9px 3px; font-weight: 650; text-decoration: none; color: var(--accent); }
+#matches a:hover { text-decoration: underline; }
+#matches small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+#matches button { flex: none; }
+.tools { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.legend { display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 13px; }
+.legend i { font-style: normal; font-weight: bold; }
+.hint, footer { color: var(--muted); font-size: 13px; }
+.over-view { margin: 12px 0 20px; }
+.over-view>summary { font-size: 18px; font-weight: 650; }
+.map-scroll { margin-top: 8px; max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.map-scroll svg { display: block; width: 100%; height: auto; }
+.row-title { font: 600 14px var(--sans); fill: var(--ink); }
+svg a rect { fill: white; stroke: #aeb9c6; }
+.map-label { height: 100%; display: flex; flex-direction: column; justify-content: center; font: 600 12px/1.15 var(--sans); overflow-wrap: anywhere; }
+.map-label small { margin-top: 2px; font: 11px/1.15 ui-monospace,monospace; color: var(--muted); }
+.order,.across { fill: none; stroke: #4e6678; stroke-width: 1.5; }
+.across { stroke: #6d7d92; stroke-width: 1; stroke-dasharray: 4 2; opacity: .72; }
+svg.is-focused .across { opacity: .1; }
+svg.is-focused .across.on { opacity: 1; stroke: var(--accent); stroke-width: 2; }
+svg a.on rect, svg a:hover rect, svg a:focus rect, svg a.matched rect { fill: #edf4ff; stroke: var(--accent); stroke-width: 2; }
+section { padding: 24px 0; border-top: 1px solid var(--line); }
+h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: clamp(17px,1.6vw,22px); }
+.flow { display: flex; align-items: stretch; overflow-x: auto; padding: 4px; }
+.node { flex: 1 0 125px; width: 0; display: flex; flex-direction: column; gap: 4px; border: 1px solid #c7cfd8; border-radius: 8px; padding: 10px 12px; text-decoration: none; }
+.node:hover,.mini:hover,.node.matched { background: #f3f7fe; border-color: var(--accent); }
+.meta { display: flex; gap: 6px; align-items: center; color: var(--accent); font-size: 12px; }
+.play { font-size: 9px; }
+.node b { font-size: 15px; line-height: 1.45; }
+.summary,.relation p { color: var(--muted); font-size: 13px; }
+.step { flex: none; align-self: center; width: 22px; text-align: center; color: var(--muted); }
+.related { margin: 9px 4px 0; padding-left: 12px; border-left: 2px dashed #a9b4c1; }
+.related summary { font-size: 13px; font-weight: 600; }
+.related summary span { margin-left: 4px; font-weight: 400; }
+.relation { margin: 9px 0; }
+.pair,.mini { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.mini { text-decoration: none; padding: 3px 8px; border: 1px solid var(--line); border-radius: 5px; font-size: 13px; }
+.mini small,.mini time { color: var(--muted); font-size: 11px; }
+.relation p { margin: 3px 0; }
+footer { margin-top: 16px; }
+@media (max-width:870px) {
+  .shell { display: block; }
+  aside { position: static; max-height: none; padding: 14px 0 0; }
+  aside nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .heading { padding-top: 18px; }
+}
+@media (max-width:600px) {
+  .shell, header { padding-inline: 16px; }
+  aside nav { grid-template-columns: 1fr; }
+  .flow { flex-direction: column; overflow: visible; }
+  .node { width: auto; flex: auto; display: grid; grid-template-columns: 58px 1fr; column-gap: 8px; }
+  .meta { grid-row: 1/3; }
+  .summary { grid-column: 2; }
+  .step { transform: rotate(90deg); height: 19px; }
+}
+.map-toolbar { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.video-return-hint { display: none; font-size: 12px; color: var(--muted); }
+.expanded .video-return-hint { display: inline; }
+.map-toolbar strong { margin-right: auto; }
+.over-view { position: relative; }
+.over-view>summary { min-height: 40px; display: list-item; width: max-content; }
+.map-panel:not(.expanded) .map-toolbar { position: absolute; right: 0; top: 0; }
+.map-panel.expanded { display: flex; flex-direction: column; gap: 10px; width: 100%; height: 100%; min-height: 0; padding: 14px clamp(12px,2vw,30px); background: white; color: var(--ink); }
+.map-panel.expanded .map-scroll { flex: 1 1 0; min-height: 0; max-height: none; margin: 0; overscroll-behavior: contain; }
+.map-panel.expanded svg { max-width: 1150px; margin-inline: auto; }
+.map-panel.expanded #finder { margin: 0; }
+.map-panel.expanded #matches { max-height: min(21vh,180px); }
+#map-dialog { inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; padding: 0; border: none; background: white; }
+html:has(#map-dialog[open]) { overflow: hidden; }
+.level-head,.level-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+.level-head { gap:8px 14px; font-size:13px; }
+.level-buttons { gap:2px; padding:3px; border:1px solid var(--line); border-radius:8px; }
+.level-buttons button { border:0; font-size:13px; border-radius:5px; padding:5px 10px; }
+.level-buttons button[aria-pressed="true"] { background:var(--accent); color:white; }
+#level-stats,#level-change,.parent-label { color:var(--muted); }
+#level-stats { font-size:12px; }
+#level-change { margin:4px 0 0; font-size:12px; }
+#level-change:empty { display:none; }
+.parent-label { font-size:10px; line-height:1.2; font-weight:400; margin-bottom:3px; }
+.merging-node { pointer-events:none; }
+.merging-node rect { fill:white; stroke:#aeb9c6; }
+svg .changed-family rect { stroke:var(--accent); stroke-width:2; }
+.map-scroll svg[hidden] { display:none; }
+</style>
+<header><span class="brand">VideoQ</span><span class="bar"></span><span>講義の知識グラフ</span></header>
+<div class="shell"><aside><details id="index" open><summary>講義目次</summary><nav aria-label="講義目次">@@NAV@@</nav></details></aside>
+<main><div class="heading"><h1>@@TITLE@@</h1><p>@@INTRO@@</p>
+<div class="counts"><span><strong>@@LECTURES@@</strong>講義動画</span><span><strong>@@NODES@@</strong>キーワード</span><span><strong>@@EDGES@@</strong>講義間のつながり</span></div></div>
+<div id="finder" role="search" hidden>
+<label for="query">キーワード検索</label>
+<div class="input-wrap"><span class="lens" aria-hidden="true"></span>
+<input id="query" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" placeholder="キーワード・講義名で検索" aria-controls="matches">
+<button type="button" id="reset-query" hidden>クリア</button></div>
+<div id="match-status" role="status" aria-live="polite"></div><ul id="matches" hidden></ul>
+</div>
+<div class="tools"><div class="legend"><span><i>→</i> 動画内の説明順</span><span><i class="cross">⇢</i> 他の講義での応用・関連</span></div><button id="toggle" hidden>講義間の関係をすべて表示</button></div>
+<p class="hint">キーワードを選ぶと、その場面からVideoQを別タブで開きます。</p>
+<details class="over-view" open><summary>全体図</summary><div class="map-panel"><div class="map-toolbar"><strong id="expanded-title" hidden>全体図</strong><span class="video-return-hint">動画からは「戻る」で全体図へ</span><button id="expand-map" type="button" aria-controls="lecture-graph" hidden>全画面で見る</button></div><div id="levels" hidden><div class="level-head"><strong>表示の粒度</strong>
+<div class="level-buttons" role="group" aria-label="知識グラフの粒度">
+<button type="button" value="theme">講義テーマ</button><button type="button" value="topic">主要概念</button><button type="button" value="detail">キーワード</button></div>
+<small id="level-stats"></small></div><p id="level-change" aria-live="polite"></p></div><div id="lecture-graph" class="map-scroll" tabindex="0" aria-label="スクロールして全講義を表示">@@OVERVIEW@@</div></div></details>
+<dialog id="map-dialog" aria-label="全体図"></dialog>
+@@SECTIONS@@
+<footer>再生位置の根拠：@@SOURCE@@</footer></main></div>
+<script>
+const levelNames = {theme: '講義テーマ', topic: '主要概念', detail: 'キーワード'};
+const levelControls = document.querySelector('#levels');
+const levelStats = document.querySelector('#level-stats');
+const transitionNote = document.querySelector('#level-change');
+const layers = new Map();
+for (const svg of document.querySelectorAll('.map-scroll svg[data-level]')) {
+  const nodes = [...svg.querySelectorAll('a[data-node]')];
+  const byLeaf = new Map();
+  for (const node of nodes) {
+    for (const id of JSON.parse(node.dataset.members)) byLeaf.set(id, node);
+  }
+  layers.set(svg.dataset.level, {svg, nodes, byLeaf, lines: [...svg.querySelectorAll('.across')]});
+}
+let active = layers.get('detail');
+const graph = active.svg;
+let trackedLeaf = null;
+function highlight(id) {
+  active.svg.classList.toggle('is-focused', Boolean(id));
+  const connected = new Set([id]);
+  for (const line of active.lines) {
+    const hit = line.dataset.start === id || line.dataset.end === id;
+    line.classList.toggle('on', hit);
+    if (hit) { connected.add(line.dataset.start); connected.add(line.dataset.end); }
+  }
+  active.nodes.forEach(node => node.classList.toggle('on', connected.has(node.dataset.node)));
+}
+for (const layer of layers.values()) {
+  for (const node of layer.nodes) {
+    for (const event of ['mouseenter','focus']) node.addEventListener(event, () => {
+      trackedLeaf = node.dataset.node;
+      highlight(node.dataset.node);
+    });
+    for (const event of ['mouseleave','blur']) node.addEventListener(event, () => highlight(null));
+  }
+}
+function referenceNode() {
+  const bounds = viewport.getBoundingClientRect();
+  function visible(node) {
+    if (!node) return false;
+    const box = node.getBoundingClientRect();
+    return box.bottom > bounds.top && box.top < bounds.bottom && box.right > bounds.left && box.left < bounds.right;
+  }
+  const selected = active.byLeaf.get(trackedLeaf);
+  return visible(selected) ? selected : active.nodes.find(visible) || active.nodes[0];
+}
+function updateLevelControls() {
+  for (const button of levelControls.querySelectorAll('button')) {
+    button.hidden = !layers.has(button.value);
+    button.setAttribute('aria-pressed', String(button.value === active.svg.dataset.level));
+  }
+  levelStats.textContent = active.svg.dataset.count + 'ノード · 講義間の関係 ' + active.svg.dataset.relations + '本';
+}
+function switchLevel(level, animate = true) {
+  const next = layers.get(level);
+  if (!next || active === next) return;
+  const prior = active;
+  const reference = referenceNode();
+  const nextNode = next.byLeaf.get(reference.dataset.node);
+  const finer = Object.keys(levelNames).indexOf(level) > Object.keys(levelNames).indexOf(prior.svg.dataset.level);
+  const broadNode = finer ? reference : nextNode;
+  const fineLayer = finer ? next : prior;
+  const family = new Set(JSON.parse(broadNode.dataset.members).map(id => fineLayer.byLeaf.get(id)));
+  const children = [...family].map(node => node.dataset.label).join('・');
+  // Keep a common coordinate system so the same lecture stays on screen.
+  highlight(null);
+  for (const ghost of prior.svg.querySelectorAll('.merging-node')) ghost.remove();
+  prior.svg.setAttribute('hidden', '');
+  active = next;
+  active.svg.removeAttribute('hidden');
+  trackedLeaf = reference.dataset.node;
+  const motion = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches && Boolean(nextNode.animate);
+  const timing = {duration: 390, easing: 'ease-out'};
+  const x = node => Number(node.querySelector('rect').getAttribute('x'));
+  if (motion && !finer) {
+    // Show the previous labels converging on their common parent, then retire them.
+    for (const oldNode of prior.nodes) {
+      const target = active.byLeaf.get(oldNode.dataset.node);
+      const ghost = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      ghost.setAttribute('class', 'merging-node');
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.append(oldNode.querySelector('rect').cloneNode(true), oldNode.querySelector('foreignObject').cloneNode(true));
+      active.svg.append(ghost);
+      const movement = ghost.animate([{transform: 'translateX(0)', opacity: .88},
+        {transform: 'translateX(' + (x(target) - x(oldNode)) + 'px)', opacity: 0}], timing);
+      movement.onfinish = () => ghost.remove();
+    }
+  }
+  for (const node of active.nodes) {
+    const member = node.dataset.node;
+    node.classList.toggle('changed-family', finer ? family.has(node) : node === broadNode);
+    node.setAttribute('target', panel.classList.contains('expanded') ? '_top' : '_blank');
+    if (motion) {
+      const prev = prior.byLeaf.get(member);
+      const dx = finer ? x(prev) - x(node) : 0;
+      node.animate([{transform: 'translateX(' + dx + 'px)', opacity: .42}, {transform: 'translateX(0)', opacity: 1}],
+                   timing);
+    }
+  }
+  transitionNote.textContent = finer ? '展開　' + broadNode.dataset.label + ' → ' + children :
+                                       '集約　' + children + ' → ' + broadNode.dataset.label;
+  updateLevelControls();
+  search();
+}
+for (const button of levelControls.querySelectorAll('button')) {
+  button.addEventListener('click', () => switchLevel(button.value));
+}
+const finder = document.querySelector('#finder');
+const query = document.querySelector('#query');
+const results = document.querySelector('#matches');
+const status = document.querySelector('#match-status');
+const reset = document.querySelector('#reset-query');
+const leafLayer = layers.get('detail');
+function normalize(text) {
+  return text.normalize('NFKC').toLocaleLowerCase('ja')
+    .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 96));
+}
+const keywords = [...document.querySelectorAll('.flow .node')].map(card => {
+  const heading = card.closest('section').querySelector('h2');
+  const lecture = '第' + heading.querySelector('span').textContent + '講　' + heading.lastChild.textContent;
+  const label = card.querySelector('b').textContent;
+  return {
+    card, id: card.dataset.key, label, lecture,
+    time: card.querySelector('time').textContent,
+    text: normalize([label, lecture, card.querySelector('.summary').textContent,
+      ...[...layers.values()].map(layer => layer.byLeaf.get(card.dataset.key).dataset.label)].join(' '))
+  };
+});
+function resultRow(item) {
+  const row = document.createElement('li');
+  const link = document.createElement('a');
+  link.href = item.card.href;
+  link.dataset.node = item.id;
+  link.target = panel.classList.contains('expanded') ? '_top' : '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = item.label;
+  const detail = document.createElement('small');
+  detail.textContent = item.lecture + '　▶ ' + item.time;
+  link.append(detail);
+  const locate = document.createElement('button');
+  locate.type = 'button';
+  locate.textContent = '図で見る';
+  locate.setAttribute('aria-label', item.label + 'を図で見る');
+  locate.onclick = () => {
+    overview.open = true;
+    const dot = active.byLeaf.get(item.id);
+    dot.focus({preventScroll: true});
+    dot.scrollIntoView({block: 'center', inline: 'center'});
+  };
+  row.append(link, locate);
+  return row;
+}
+function search() {
+  const words = normalize(query.value).trim().split(/\s+/).filter(Boolean);
+  const hits = [];
+  const matchedNodes = new Set();
+  for (const item of keywords) {
+    const match = words.length > 0 && words.every(word => item.text.includes(word));
+    item.card.classList.toggle('matched', match);
+    if (match) { hits.push(item); matchedNodes.add(active.byLeaf.get(item.id)); }
+  }
+  active.nodes.forEach(node => node.classList.toggle('matched', matchedNodes.has(node)));
+  results.replaceChildren(...hits.map(resultRow));
+  results.hidden = !hits.length;
+  reset.hidden = !query.value;
+  if (!words.length) status.textContent = '';
+  else if (hits.length) status.textContent = hits.length + '件のキーワードが見つかりました';
+  else status.textContent = '該当するキーワードはありません。別の語で検索してください。';
+}
+function clearQuery() {
+  query.value = '';
+  search();
+  query.focus();
+}
+finder.hidden = false;
+query.addEventListener('input', search);
+query.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !event.isComposing) clearQuery();
+});
+reset.addEventListener('click', clearQuery);
+const overview = graph.closest('.over-view');
+const panel = overview.querySelector('.map-panel');
+const viewport = panel.querySelector('.map-scroll');
+const expandButton = document.querySelector('#expand-map');
+const expandedTitle = document.querySelector('#expanded-title');
+const dialog = document.querySelector('#map-dialog');
+const finderHome = document.createComment('keyword search');
+finder.before(finderHome);
+function setExpanded(expanded) {
+  panel.classList.toggle('expanded', expanded);
+  expandedTitle.hidden = !expanded;
+  for (const link of [...active.nodes, ...results.querySelectorAll('a')]) {
+    link.setAttribute('target', expanded ? '_top' : '_blank');
+  }
+  expandButton.textContent = expanded ? '全画面を閉じる' : '全画面で見る';
+  if (expanded) levelControls.before(finder);
+  else finderHome.after(finder);
+  expandButton.focus({preventScroll: true});
+}
+expandButton.hidden = false;
+expandButton.addEventListener('click', async () => {
+  if (dialog.open) {
+    dialog.close();
+    return;
+  }
+  if (document.fullscreenElement === panel) {
+    await document.exitFullscreen();
+    return;
+  }
+  if (panel.requestFullscreen && document.fullscreenEnabled) {
+    try {
+      await panel.requestFullscreen();
+      return;
+    } catch {
+      // Some embedded viewers allow only an in-page dialog.
+    }
+  }
+  expandInPage();
+});
+function expandInPage() {
+  if (!dialog.open) {
+    dialog.append(panel);
+    dialog.showModal();
+  }
+  setExpanded(true);
+}
+document.addEventListener('fullscreenchange', () => {
+  if (!dialog.open) setExpanded(document.fullscreenElement === panel);
+});
+dialog.addEventListener('close', () => {
+  overview.append(panel);
+  setExpanded(false);
+});
+// Keep the return point on the map's own history entry, including for local HTML.
+panel.addEventListener('click', event => {
+  const link = event.target.closest('a[data-node]');
+  if (!link || link.getAttribute('target') !== '_top' || event.button !== 0 ||
+      event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const mapReturn = {
+    level: active.svg.dataset.level, node: link.dataset.node, fromResults: results.contains(link), query: query.value,
+    top: viewport.scrollTop, left: viewport.scrollLeft, resultsTop: results.scrollTop
+  };
+  history.replaceState({...history.state, videoqMapReturn: mapReturn}, '');
+});
+window.addEventListener('pageshow', () => {
+  const saved = history.state?.videoqMapReturn;
+  if (!saved || !leafLayer.byLeaf.has(saved.node)) return;
+  overview.open = true;
+  if (document.fullscreenElement !== panel) expandInPage();
+  switchLevel(saved.level || 'detail', false);
+  query.value = saved.query;
+  search();
+  requestAnimationFrame(() => {
+    const result = [...results.querySelectorAll('a')].find(link => link.dataset.node === saved.node);
+    const focusTarget = (saved.fromResults && result) || active.byLeaf.get(saved.node);
+    focusTarget.focus({preventScroll: true});
+    viewport.scrollTo(saved.left, saved.top);
+    results.scrollTop = saved.resultsTop;
+    const remaining = {...history.state};
+    delete remaining.videoqMapReturn;
+    history.replaceState(remaining, '');
+  });
+});
+levelControls.hidden = false;
+updateLevelControls();
+search();
+
+const menu = document.querySelector('#index');
+if (matchMedia('(max-width:870px)').matches) menu.open = false;
+const groups = [...document.querySelectorAll('.related')];
+const toggle = document.querySelector('#toggle');
+function updateToggle() {
+  toggle.textContent = groups.every(group => group.open) ? '講義間の関係をすべて閉じる' : '講義間の関係をすべて表示';
+}
+if (groups.length) {
+  groups[0].open = true;
+  toggle.hidden = false;
+  groups.forEach(group => group.addEventListener('toggle', updateToggle));
+  toggle.onclick = () => {
+    const show = !groups.every(group => group.open);
+    groups.forEach(group => group.open = show);
+  };
+  updateToggle();
+}
+const links = [...document.querySelectorAll('nav a')];
+function markCurrent() {
+  let current = links[0];
+  for (const link of links) {
+    if (document.getElementById(link.hash.slice(1)).getBoundingClientRect().top <= 80) current = link;
+  }
+  links.forEach(link => link === current ? link.setAttribute('aria-current','location') : link.removeAttribute('aria-current'));
+}
+document.addEventListener('scroll',markCurrent,{passive:true}); markCurrent();
+</script></html>
