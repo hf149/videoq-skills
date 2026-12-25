@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>要確認の箇所(先生用)</title><style>
+body{margin:0;background:#f6f7f5;color:#1d2a2a;font:15px/1.65 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 50px}h1{font-size:21px;margin:0 0 4px}p{margin:4px 0}.sub{color:#5a6968;font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}button,select,textarea{font:inherit;border:1px solid #c9d3d0;border-radius:7px;background:#fff;color:inherit}
+button{padding:6px 13px;cursor:pointer;min-height:38px}button[aria-pressed=true]{background:#0b6b62;color:#fff;border-color:#0b6b62}
+button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #6bb9b0}
+.scroll{overflow-x:auto;background:#fff;border:1px solid #d5dcda;border-radius:10px}table{border-collapse:collapse;width:100%;min-width:860px}
+th,td{padding:10px;border-bottom:1px solid #e3e8e6;text-align:left;vertical-align:top}th{background:#eef3f1;font-size:14px;white-space:nowrap}
+td.l{width:150px}td.t{width:125px}td.j{width:190px}td a{display:block;color:#0b6b62;white-space:nowrap;padding:2px 0}
+.tag{font-size:12px;border-radius:5px;padding:1px 7px;background:#e8ecea;display:inline-block}.A .tag{background:#fbe3da;color:#8a2f10}
+b{display:block}textarea{width:100%;min-height:44px;margin-top:5px;padding:5px;resize:vertical}select{padding:5px;width:100%}
+@media print{.bar,.noprint{display:none}body{background:#fff;font-size:11px}.scroll{border:0;overflow:visible}table{min-width:0}tr{break-inside:avoid}}
+</style></head><body><div class="wrap"><h1>要確認の箇所(先生用)</h1>
+<p>字幕だけで見つけたものなので、講義の誤りとは限りません。動画とスライドでご確認ください。</p>
+<p class="sub noprint">時刻を押すと、その5秒前から動画が開きます(VideoQへのログインが必要)。判定とメモは、このブラウザに保存されます。</p>
+<div class="bar" id="bar"></div><p class="sub" id="count" role="status"></p>
+<div class="scroll"><table><thead><tr><th>講義</th><th>動画</th><th>気になる点</th><th>判定とメモ</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<script>
+const R=/*DATA*/[],C=/*CONFIG*/{},KEY='videoq-checklist:'+C.subject,N={A:'先に確認',B:'言い間違い・字幕の誤り',C:'図・式と照合'};
+let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let f=R.some(r=>r.level==='A')?'A':'all';const $=i=>document.getElementById(i),el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}count()};
+const shown=()=>R.filter(r=>f==='all'||r.level===f);
+function count(){const s=shown();$('count').textContent=`${s.length}件を表示中、うち判定済み ${s.filter(r=>S[r.id]&&S[r.id].j).length}件`}
+function draw(){
+ $('bar').replaceChildren(...[...Object.entries(N),['all','すべて']].map(([k,n])=>{const b=el('button',{textContent:`${n}(${k==='all'?R.length:R.filter(r=>r.level===k).length})`,onclick:()=>{f=k;draw()}});b.setAttribute('aria-pressed',f===k);return b}),
+  el('button',{textContent:'判定をCSVに保存',onclick:csv}),el('button',{textContent:'印刷',onclick:()=>print()}));
+ $('tb').replaceChildren(...shown().map(r=>{const s=S[r.id]||{j:'',m:''};
+  const sel=el('select',{},...['','問題なし','講義の修正・補足が必要','復習問題の修正が必要'].map(v=>el('option',{value:v,textContent:v||'未確認',selected:s.j===v})));
+  sel.setAttribute('aria-label','判定');const memo=el('textarea',{value:s.m,placeholder:'メモ'});memo.setAttribute('aria-label','メモ');
+  sel.onchange=memo.oninput=()=>{S[r.id]={j:sel.value,m:memo.value};save()};
+  return el('tr',{className:r.level},el('td',{className:'l'},r.lec,el('br'),el('span',{className:'tag',textContent:N[r.level]})),
+   el('td',{className:'t'},...(r.times.length?r.times.map(([t,s])=>el('a',{href:`${C.playbackBase}${r.c}/${r.v}?t=${s}`,target:'videoqCheck',textContent:'▶ '+t})):['—']),r.q?el('span',{className:'sub',textContent:r.q}):''),
+   el('td',{},el('b',{textContent:r.title}),r.body),el('td',{className:'j'},sel,memo))}));count()}
+function csv(){const q=s=>{s=String(s);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const t=[['講義','時刻','区分','気になる点','判定','メモ'],...R.map(r=>{const s=S[r.id]||{};return [r.lec,r.times.map(x=>x[0]).join('、'),N[r.level],r.title,s.j||'未確認',s.m||'']})].map(x=>x.map(q).join(',')).join('\r\n');
+ const u=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));el('a',{href:u,download:'check-result.csv'}).click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+draw();
+</script></body></html>

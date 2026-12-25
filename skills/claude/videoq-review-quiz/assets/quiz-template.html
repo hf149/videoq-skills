@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>復習問題</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1d2a2a;--sub:#5a6968;--line:#d5dcda;--main:#0b6b62;--soft:#e4f1ef;--hint:#fff7e0;--hintline:#e5cf8e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px}
+.brand{font-size:13px;color:var(--sub);letter-spacing:.08em;margin:0 0 2px}
+h1{font-size:25px;font-weight:600;line-height:1.4;margin:0;letter-spacing:.03em;font-feature-settings:"palt";text-wrap:balance;display:flex;align-items:baseline;gap:12px}
+h1 .no{flex:none;font-size:17px;letter-spacing:.02em;color:var(--main);font-variant-numeric:tabular-nums;padding-right:12px;border-right:2px solid #a9cfca}
+.ttl{flex:1 1 320px;min-width:0}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 60px}
+header .in{max-width:728px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
+label.id{font-size:14px;color:var(--sub)}
+input[type=text]{font:inherit;padding:5px 9px;border:1px solid var(--line);border-radius:6px;width:11em}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;min-height:42px}
+button:hover:not(:disabled){border-color:var(--main)}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #6bb9b0;outline-offset:1px}
+button:disabled{opacity:.5;cursor:not-allowed}
+nav button{width:44px;padding:0}
+nav button.done{background:var(--soft);border-color:var(--main)}
+nav button[aria-current=true]{background:var(--main);color:#fff;border-color:var(--main)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+h2{font-size:18px;margin:0 0 6px}
+.lv{font-size:13px;color:var(--sub);font-weight:400;margin-left:8px}
+.q ol,.q ul{margin:8px 0;padding-left:1.6em}
+h3{font-size:15px;margin:20px 0 6px}
+textarea{width:100%;min-height:110px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+.hints{display:flex;flex-wrap:wrap;gap:8px}
+.vid{background:var(--main);color:#fff;border-color:var(--main)}
+.note{font-size:14px;color:var(--sub);margin:6px 0}
+.hint{background:var(--hint);border:1px solid var(--hintline);border-radius:8px;padding:10px 14px;margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:10px;margin-top:20px}
+.out{margin-top:24px}
+#msg{min-height:1.75em;font-size:14px;color:var(--main)}
+select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;max-width:100%}
+.lec{margin-bottom:14px}.lec label{display:block;font-size:14px;color:var(--sub)}
+.q{white-space:pre-line}
+body{transition:padding-right .25s}
+.vid[aria-pressed=true]{background:#fff;color:var(--main);box-shadow:inset 0 0 0 2px var(--main)}
+.watch{border:1px solid #a9cfca;border-left:5px solid var(--main);background:var(--soft);border-radius:8px;padding:12px 16px;margin:12px 0}
+.watch b{display:block;font-size:17px}
+.watch .stop{font-weight:600;margin:2px 0 10px}
+.track{position:relative;height:10px;border-radius:5px;background:#c5dbd8}
+.track i{position:absolute;top:0;height:100%;min-width:6px;border-radius:5px;background:var(--main)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:10px}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+ul.plain{list-style:none;padding-left:.4em}
+</style>
+</head>
+<body>
+<header><div class="in"><div class="ttl"><p class="brand" id="brand"></p><h1 id="ttl"></h1></div>
+<label class="id">学籍番号 <input type="text" id="sid" autocomplete="off"></label></div></header>
+<div class="wrap">
+<div class="lec"><label for="lec">講義を選ぶ</label><select id="lec"></select></div>
+<nav id="nav" aria-label="問題を選ぶ"></nav>
+<main class="card" id="card"></main>
+<section class="card out">
+<h2>この講義の回答を提出する</h2>
+<p class="note">回答はこのブラウザの中だけに保存されます。講義ごとにファイルへ保存し、先生の指示した場所へ提出してください。共用パソコンでは、提出後に回答を消してください。</p>
+<div class="hints"><button id="save" class="vid">この講義の回答をファイルに保存</button><button id="copy">回答をコピー</button><button id="clear">この講義の回答を消す</button></div>
+<div id="msg" role="status"></div>
+</section>
+</div>
+<script>
+const L=/*DATA*/[];
+const C=/*CONFIG*/{};
+const VIDEO=C.playbackBase, KEY='videoq-review-quiz:'+C.subject, LV=['','★ 基本','★★ 標準','★★★ 理由を説明'];
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+let S={sid:'',lec:L[0].key,cur:{},a:{}};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.a&&o.cur)S=o}catch(e){}
+if(!L.some(l=>l.key===S.lec))S.lec=L[0].key;
+$('brand').textContent=C.subject+' 復習問題';
+// 「04-01-ハフ変換」なら番号と題名に分ける。番号がなければ題名だけ
+const split=t=>{const m=t.match(/^([\d-]*\d)[-_. \u3000]+(.+)$/);return m?[m[1],m[2]]:['',t]};
+const lec=()=>L.find(l=>l.key===S.lec);
+const cur=()=>Math.min(S.cur[S.lec]||0,lec().questions.length-1);
+function ans(i,id=S.lec){const m=S.a[id]=S.a[id]||{};return m[i]=m[i]||{first:'',final:'',hint:false,vids:[]}}
+const done=(i,id)=>{const a=(S.a[id]||{})[i];return !!a&&!!(a.first.trim()||a.final.trim())};
+const say=t=>{$('msg').textContent=t};
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){say('このブラウザでは自動保存できません。閉じる前にファイルへ保存してください。')}}
+const sec=t=>t.split(':').reduce((m,s)=>m*60+ +s,0);
+const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+let pop=null,popBox=null,popTimer=0;
+// 小窓は動画(16:9)と題名の帯がちょうど収まる大きさで、画面の右上に出す
+function openVideo(v){
+  const W=screen.availWidth,H=screen.availHeight,w=Math.min(976,Math.max(480,Math.round(W*.46))),h=Math.min(H-60,Math.round((w-16)*9/16)+104);
+  popBox={left:(screen.availLeft||0)+W-w};
+  pop=window.open(`${VIDEO}${lec().courseId}/${lec().videoId}?t=${sec(v[0])}`,'videoqHint',`popup=yes,width=${w},height=${h},left=${popBox.left},top=${screen.availTop||0}`);
+  if(!pop){popBox=null;say('小窓が開けませんでした。ブラウザでポップアップを許可してください。');return false}
+  say('');pop.focus();aside();
+  // ログイン画面を通ると小窓の状態を読めなくなるため、しばらく開いていた場合だけ「閉じた」と判断する
+  clearInterval(popTimer);let alive=0;
+  popTimer=setInterval(()=>{if(!pop.closed)alive++;else{clearInterval(popTimer);if(alive>=8)endVideo()}},1000);
+  return true;
+}
+// 小窓に隠れる分だけ、問題画面を左に寄せる(狭くなりすぎるときは寄せない)
+function aside(){
+  const over=popBox?Math.max(0,window.screenX+window.outerWidth-popBox.left):0;
+  document.body.style.paddingRight=over&&window.innerWidth-over>=420?over+'px':'';
+}
+function endVideo(){clearInterval(popTimer);try{if(pop)pop.close()}catch(e){}pop=popBox=null;aside();
+  document.querySelectorAll('.watch').forEach(e=>e.remove());document.querySelectorAll('#card [aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',false))}
+function watchCard(v){
+  const s=sec(v[0]),e=sec(v[1]),d=lec().lastSubtitleSeconds,len=e-s,bar=el('i');
+  bar.style.left=s/d*100+'%';bar.style.width=len/d*100+'%';
+  const track=el('div',{className:'track'},bar);track.setAttribute('aria-hidden','true');
+  return el('div',{className:'watch'},el('b',{textContent:`見る範囲 ${v[0]} 〜 ${v[1]}`}),
+    el('div',{className:'stop',textContent:`小窓の再生ボタンを押し、${v[1]} になったら止めましょう(約${len<60?len+'秒':Math.floor(len/60)+'分'+(len%60?len%60+'秒':'')})`}),
+    track,el('div',{className:'ends'},el('span',{textContent:'0:00'}),el('span',{textContent:mmss(d)})),
+    el('div',{className:'hints'},el('button',{textContent:'↺ 最初から見直す',onclick:()=>openVideo(v)}),el('button',{textContent:'小窓を閉じる',onclick:endVideo})));
+}
+function menu(){$('lec').replaceChildren(...L.map(l=>{const n=l.questions.filter((_,i)=>done(i,l.key)).length;
+  return el('option',{value:l.key,selected:l.key===S.lec,textContent:`${l.title}(${n}/${l.questions.length}問 回答)`})}))}
+function nav(){menu();$('nav').replaceChildren(...lec().questions.map((_,i)=>{const d=done(i,S.lec);
+  const b=el('button',{textContent:i+1,className:d?'done':'',onclick:()=>go(i)});
+  b.setAttribute('aria-label',`問${i+1}${d?' 回答あり':''}`);b.setAttribute('aria-current',i===cur());return b}))}
+function go(i){S.cur[S.lec]=i;store();draw();window.scrollTo(0,0)}
+function draw(){
+  const [no,name]=split(lec().title);
+  $('ttl').replaceChildren(...(no?[el('span',{className:'no',textContent:no})]:[]),el('span',{textContent:name}));document.title=`${no} ${name} 復習問題`;
+  const i=cur(),n=lec().questions.length,q=lec().questions[i],a=ans(i);nav();
+  const body=el('div',{className:'q'},el('div',{textContent:q.text}));
+  if(q.items.length){const plain=q.itemStyle==='plain';body.append(el(plain?'ul':'ol',{className:plain?'plain':''},...q.items.map(t=>el('li',{textContent:t}))))}
+  const first=el('textarea',{id:'first',value:a.first,placeholder:'分からないところは「ここが分からない」と書いてもかまいません'});
+  const final=el('textarea',{id:'final',value:a.final,placeholder:'最初の考えから変わった点が分かるように書きましょう'});
+  const hb=el('button',{id:'hb',textContent:'ヒントを読む'});
+  const vb=q.videos.map(v=>el('button',{className:'vid',textContent:`▶ 講義動画 ${v[0]}〜${v[1]}`,onclick:e=>{if(!openVideo(v))return;const s=v.join('〜');if(!a.vids.includes(s))a.vids.push(s);store();
+    vb.forEach(b=>b.setAttribute('aria-pressed',b===e.currentTarget));slot.replaceChildren(watchCard(v))}}));
+  vb.forEach(b=>b.setAttribute('aria-pressed',false));const slot=el('div');
+  const note=el('p',{className:'note'}),ht=el('div',{className:'hint',id:'ht',textContent:'ヒント: '+q.hint});
+  const lock=()=>{const on=!!a.first.trim();[hb,...vb].forEach(b=>b.disabled=!on);ht.hidden=!(on&&a.hint);
+    note.textContent=on?'動画は画面右上の小窓で開きます。初回はVideoQへのログインが必要です。小窓が2つになったら、古いほうを閉じてください。':'1に何か書くと、ヒントと動画が使えます。'};
+  first.oninput=()=>{a.first=first.value;store();lock();nav()};
+  final.oninput=()=>{a.final=final.value;store();nav()};
+  hb.onclick=()=>{a.hint=true;store();lock()};
+  $('card').replaceChildren(el('h2',{},`問${i+1}`,el('span',{className:'lv',textContent:LV[q.level]})),body,
+    el('h3',{},el('label',{htmlFor:'first',textContent:'1. まず自分の考えを書く'})),first,
+    el('h3',{textContent:'2. ヒントを見る'}),el('div',{className:'hints'},hb,...vb),note,slot,ht,
+    el('h3',{},el('label',{htmlFor:'final',textContent:'3. 動画を見て、自分の言葉で書き直す'})),final,
+    el('div',{className:'row'},el('button',{id:'prev',textContent:'← 前の問題',disabled:i===0,onclick:()=>go(i-1)}),el('button',{id:'next',textContent:'次の問題 →',disabled:i===n-1,onclick:()=>go(i+1)})));
+  lock();
+}
+function report(){
+  return [lec().title+' 復習問題','学籍番号: '+(S.sid||'(未記入)'),'保存日時: '+new Date().toLocaleString('ja-JP'),'',
+   ...lec().questions.flatMap((_,i)=>{const a=ans(i);return [`■ 問${i+1}`,'【最初の考え】',a.first.trim()||'(未回答)','【動画を見た後の回答】',a.final.trim()||'(未回答)',`【使ったヒント】${[a.hint?'文章のヒント':'',...a.vids.map(v=>'動画 '+v)].filter(Boolean).join('、')||'なし'}`,'']})].join('\r\n');
+}
+$('lec').onchange=e=>{S.lec=e.target.value;store();say('');draw()};
+addEventListener('resize',aside);
+$('sid').value=S.sid;$('sid').oninput=e=>{S.sid=e.target.value;store()};
+$('save').onclick=()=>{const u=URL.createObjectURL(new Blob(['\ufeff'+report()],{type:'text/plain;charset=utf-8'}));
+  el('a',{href:u,download:`${split(lec().title)[0]||'lecture'+lec().key}_${(S.sid||'no-id').replace(/[^\w-]/g,'_')}.txt`}).click();setTimeout(()=>URL.revokeObjectURL(u),1000);say('ファイルに保存しました。先生の指示した場所へ提出してください。')};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(report());say('回答をコピーしました。')}catch(e){say('コピーできませんでした。「ファイルに保存」を使ってください。')}};
+$('clear').onclick=()=>{if(confirm(`「${lec().title}」の回答を消します。元に戻せません。よろしいですか?`)){delete S.a[S.lec];S.cur[S.lec]=0;store();draw();say('回答を消しました。')}};
+draw();
+</script>
+</body>
+</html>
