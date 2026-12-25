@@ -78,3 +78,5 @@ python3 scripts/package.py claude videoq-learning-map
 [復習問題作成スキルの検証結果と確認範囲](docs/verification.md)を参照してください。
 
 [質問ログ分析スキルの検証結果と確認範囲](docs/question-trends-verification.md)も参照してください。
+
+知識グラフ作成スキルはChatGPTに登録し、VideoQ MCPから取得した実際の2講義の字幕でHTMLを生成しました。生成したHTMLをブラウザーで操作し、「講義テーマ」（2ノード・講義間の関係1本）→「主要概念」（4ノード・2本）→「キーワード」（8ノード・3本）と表示が切り替わり、「主要概念」に戻すと4ノード・2本に集約されることを確認しました。
