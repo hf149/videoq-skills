@@ -1,0 +1,53 @@
+# 質問ログ分析の使い方（Claude）
+
+Claude WebとClaude Code向けの `videoq-question-trends` スキルです。質問CSVだけで、質問の傾向と授業で補う内容をまとめます。VideoQ MCPは任意で、補足候補を字幕と照合する際に使います。
+
+## Claude Web
+
+1. [Claude用ZIP](../dist/videoq-question-trends-claude.zip)をダウンロードします。
+2. Claudeのスキル登録画面からZIPをアップロードし有効にします。コード実行・ファイル作成も有効にしてください。登録画面の詳細は[既存のClaude向けガイド](claude.md)を参照してください。
+3. 新しいチャットに質問CSVを添付して、次のように依頼します。
+
+> videoq-question-trendsスキルを使って、このCSVの質問傾向と授業で補足すべき点をまとめて。主テーマ別・質問の種類別に件数と割合を集計し、補足案には根拠となる質問IDと説明例を付けて。質問傾向レポートと分類結果CSVを作って。
+
+質問日時・講座・動画内時刻などの列があれば活用できます。AIの回答もある会話ログなら、質問本文列と、学生の発言を区別する列・値を伝えてください。
+
+> message列が本文、role列が発言者です。userの行だけを質問として扱ってください。
+
+## Claude Code
+
+リポジトリを取得してルートで実行します。作業先は実際のプロジェクトへ置き換えてください。同名スキルがある場合は内容を確認してから更新します。
+
+```bash
+mkdir -p /path/to/project/.claude/skills
+cp -R skills/claude/videoq-question-trends /path/to/project/.claude/skills/
+```
+
+新しいClaude Codeセッションで依頼します。
+
+```text
+/videoq-question-trends /path/to/questions.csv を分析して、質問の傾向と授業で補足すべき点をまとめて。
+```
+
+手動で読み込み・基礎集計だけを確認する場合：
+
+```bash
+python3 skills/claude/videoq-question-trends/scripts/profile_csv.py /path/to/questions.csv \
+  --out /path/to/work/question-trends
+```
+
+出力先は空のフォルダにしてください。`profile.json` は基礎集計、`questions.json` は分類前の作業データです。このプログラムだけでは意味による分類や補足案は作りません。Claudeが全有効質問を読んで、それらを作成します。
+
+## 任意の字幕照合
+
+VideoQ MCPを接続している場合は「上位の補足候補を講義字幕と照合して、動画リンクも付けて」と依頼します。接続手順は[Claude向けVideoQガイド](claude.md)を参照してください。未接続ならCSVのみの分析を完了し、字幕照合未実施と記載します。
+
+## 入力・出力の注意
+
+- 必須列は質問本文だけ。日時・講義・動画・role列は任意です。UTF-8・UTF-8 BOM・CP932に対応します。
+- 氏名・学籍番号・メールは不要です。本文への個人情報の書き込みにも注意してください。
+- 出力は `質問傾向レポート.md` と `分類結果.csv`。Web版ではダウンロード、Claude Codeでは保存先が案内されます。
+- 質問件数と学生数・理解度を混同しません。重複候補は既定では残して数えます。
+- 元CSVと作業用JSONを共有用ファイルへ混ぜません。
+
+[架空データでの例](../examples/question-trends/README.md)と[検証範囲](question-trends-verification.md)も参照してください。

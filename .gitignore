@@ -12,3 +12,6 @@ config.json
 review-quiz.html
 先生用.zip
 作業データ.zip
+/question-trends/
+質問傾向レポート.md
+分類結果.csv

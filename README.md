@@ -7,8 +7,9 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 | スキル | 用途 | ChatGPT版 | Claude版 |
 |---|---|---|---|
 | videoq-review-quiz | 講義字幕から学生用の復習問題HTML、先生用の解答・解説、要確認箇所一覧を作成 | [ZIP](dist/videoq-review-quiz-chatgpt.zip)・[使い方](docs/chatgpt.md) | [ZIP](dist/videoq-review-quiz-claude.zip)・[使い方](docs/claude.md) |
+| videoq-question-trends | 質問CSVを分類・集計し、根拠質問IDと具体例付きで授業の補足案を作成。字幕照合は任意 | [ZIP](dist/videoq-question-trends-chatgpt.zip)・[使い方](docs/question-trends-chatgpt.md) | [ZIP](dist/videoq-question-trends-claude.zip)・[使い方](docs/question-trends-claude.md) |
 
-## どちらを使うか
+## 復習問題作成スキルの版の違い
 
 | | ChatGPT版 | Claude版 |
 |---|---|---|
@@ -20,9 +21,15 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 
 登録・認証・ファイル受け渡しの手順が違うため、スキルを分けています。問題データの形式、組み立てプログラム、HTMLテンプレートは両版で共通です。同じ環境に両方を登録する必要はありません。
 
+## 質問ログ分析スキル
+
+質問本文の列があるCSVだけで分析できます。会話ログの場合は学生とAIの発言を区別し、日時・講義の列があれば対応する集計も行います。主テーマと質問の種類を分類し、先生向けレポートと分類CSVを作成します。VideoQ MCPは、補足候補を字幕と照合するときに使います。
+
+[架空データと出力例](examples/question-trends/README.md)・[検証範囲](docs/question-trends-verification.md)。ChatGPT版は添付・ダウンロード、Claude版はWeb版の添付とClaude Codeのローカル作業に対応した手順です。今回、各サービスへの実登録・一連の分析実行は行っていません。
+
 ## はじめに
 
-1. [VideoQ MCP導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)に従い、利用するAIにVideoQ MCPを接続します。
+1. 字幕を使う場合は[VideoQ MCP導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)に従い、利用するAIにVideoQ MCPを接続します。質問CSVだけの分析では接続は不要です。
 2. 上の表から利用するAI向けのZIPと使い方を選び、スキルを登録します。GitHubのZIP表示ページではダウンロードボタンを使用します。
 3. 新しいチャットで利用ガイドの例を使って依頼します。
 
@@ -36,6 +43,8 @@ skills/claude/<スキル名>/   Claude版のスキル本体
 docs/              各スキルの日本語の使い方
 dist/              各AIに登録するZIP
 scripts/           配布ZIPを組み立てるプログラム
+examples/          架空の入力データと出力例
+tests/             CSV読み込みなどのテスト
 ```
 
 スキルを追加するときは `skills/<chatgptまたはclaude>/<スキル名>/SKILL.md` と必要な補助ファイル、利用ガイドを追加し、この一覧を更新してください。ZIPは次のコマンドで作成できます。Python 3の標準ライブラリだけで動きます。
@@ -43,10 +52,14 @@ scripts/           配布ZIPを組み立てるプログラム
 ```bash
 python3 scripts/package.py chatgpt videoq-review-quiz
 python3 scripts/package.py claude videoq-review-quiz
+python3 scripts/package.py chatgpt videoq-question-trends
+python3 scripts/package.py claude videoq-question-trends
 ```
 
-講義の字幕、生成した問題、先生用の解答、認証情報はこのリポジトリに保存しないでください。
+実際の講義の字幕、生成した問題、先生用の解答、学生の質問ログ・分析結果、認証情報はこのリポジトリに保存しないでください。`examples/` は架空データのみです。
 
 ## 動作確認
 
 [復習問題作成スキルの検証結果と確認範囲](docs/verification.md)を参照してください。
+
+[質問ログ分析スキルの検証結果と確認範囲](docs/question-trends-verification.md)も参照してください。

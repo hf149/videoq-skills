@@ -1,0 +1,3 @@
+interface:
+  display_name: "VideoQ 質問傾向分析"
+  short_description: "質問ログCSVから傾向を集計し、根拠付きで授業の補足案をまとめる"
