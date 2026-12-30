@@ -12,6 +12,8 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 | videoq-term-index | 講義の用語を検索し、先生が説明している場面の動画を開ける用語索引HTMLを作成 | [ZIP](dist/videoq-term-index-chatgpt.zip)・[使い方](docs/term-index.md) | [ZIP](dist/videoq-term-index-claude.zip)・[使い方](docs/term-index.md) |
 | videoq-question-shorts | 学生の質問ごとに、答えになる講義の場面を選び、縦型の画面で1問ずつ振り返れるショート動画の視聴ページを作成 | 未対応 | [ZIP](dist/videoq-question-shorts-claude.zip)・[使い方](docs/question-shorts.md) |
 
+<a id="videoq-review-quiz"></a>
+
 ## 復習問題作成スキル（videoq-review-quiz）
 
 講義字幕をもとに、学生が回答を入力・保存できる復習問題HTMLと、先生用の解答・解説を作成します。学生はヒント動画から該当場面を見直し、先生は要確認箇所の一覧で問題と解答を点検できます。
@@ -28,11 +30,15 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 
 登録・認証・ファイル受け渡しの手順が違うため、スキルを分けています。問題データの形式、組み立てプログラム、HTMLテンプレートは両版で共通です。同じ環境に両方を登録する必要はありません。
 
+<a id="videoq-question-trends"></a>
+
 ## 質問ログ分析スキル（videoq-question-trends）
 
 VideoQの質問履歴または質問ログCSVを読み込み、よく出る質問と授業で補足したい点をまとめます。CSVは質問本文の列があれば分析できます。会話ログの場合は学生とAIの発言を区別し、日時・講義の列があれば対応する集計も行います。主テーマと質問の種類を分類し、先生向けレポートと分類CSVを作成します。VideoQ MCPは、補足候補を字幕と照合するときに使います。
 
 [架空データと出力例](examples/question-trends/README.md)・[検証範囲](docs/question-trends-verification.md)。ChatGPT版は添付・ダウンロード、Claude版はWeb版の添付とClaude Codeのローカル作業に対応した手順です。ChatGPT版は実登録からサンプルCSVの分析・レポートと分類CSVのダウンロードまで確認済みです。Claude版の一連の分析実行は未検証です。
+
+<a id="videoq-learning-map"></a>
 
 ## 講義の知識グラフ（videoq-learning-map）
 
@@ -44,11 +50,15 @@ VideoQ MCPで講義動画と字幕を参照し、科目全体で何をどの順�
 
 [ChatGPT版ZIP](dist/videoq-learning-map-chatgpt.zip) · [Claude版ZIP](dist/videoq-learning-map-claude.zip) · [依頼文の例と粒度の切り替え方](docs/learning-map.md)
 
+<a id="videoq-term-index"></a>
+
 ## 用語索引作成スキル（videoq-term-index）
 
 講義字幕とスライドから用語を選び、読み・英語・1文の説明と、説明している場面をまとめたHTMLを作成します。学生はひらがなや英語でも用語を検索でき、場面を選ぶとVideoQの動画がその時刻から小窓で開きます。複数の講義に出てくる用語は1項目にまとまり、五十音順・講義順の並べ替えと講義での絞り込みに対応しています。
 
 [ChatGPT版ZIP](dist/videoq-term-index-chatgpt.zip) · [Claude版ZIP](dist/videoq-term-index-claude.zip) · [使い方と動作確認の範囲](docs/term-index.md)
+
+<a id="videoq-question-shorts"></a>
 
 ## 質問ショート動画作成スキル（videoq-question-shorts）
 
