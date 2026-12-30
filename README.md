@@ -7,7 +7,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 | スキル | 用途 | ChatGPT版 | Claude版 |
 |---|---|---|---|
 | videoq-review-quiz | 講義字幕から学生用の復習問題HTML、先生用の解答・解説、要確認箇所一覧を作成 | [ZIP](dist/videoq-review-quiz-chatgpt.zip)・[使い方](docs/chatgpt.md) | [ZIP](dist/videoq-review-quiz-claude.zip)・[使い方](docs/claude.md) |
-| videoq-question-trends | 質問CSVを分類・集計し、根拠質問IDと具体例付きで授業の補足案を作成。字幕照合は任意 | [ZIP](dist/videoq-question-trends-chatgpt.zip)・[使い方](docs/question-trends-chatgpt.md) | [ZIP](dist/videoq-question-trends-claude.zip)・[使い方](docs/question-trends-claude.md) |
+| videoq-question-trends | VideoQの質問履歴または質問CSVを分類・集計し、根拠質問IDと具体例付きで授業の補足案を作成。字幕照合は任意 | [ZIP](dist/videoq-question-trends-chatgpt.zip)・[使い方](docs/question-trends-chatgpt.md) | [ZIP](dist/videoq-question-trends-claude.zip)・[使い方](docs/question-trends-claude.md) |
 | videoq-learning-map | 講義テーマ・主要概念・キーワードの粒度を切り替え、知識グラフの各ノードから動画の該当場面を視聴。用語索引のデータがあれば用語の段も表示 | [ZIP](dist/videoq-learning-map-chatgpt.zip)・[使い方](docs/learning-map.md) | [ZIP](dist/videoq-learning-map-claude.zip)・[使い方](docs/learning-map.md) |
 | videoq-term-index | 講義の用語を検索し、先生が説明している場面の動画を開ける用語索引HTMLを作成 | [ZIP](dist/videoq-term-index-chatgpt.zip)・[使い方](docs/term-index.md) | [ZIP](dist/videoq-term-index-claude.zip)・[使い方](docs/term-index.md) |
 
@@ -29,7 +29,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 
 ## 質問ログ分析スキル（videoq-question-trends）
 
-学生の質問ログCSVを読み込み、よく出る質問と授業で補足したい点をまとめます。質問本文の列があれば分析できます。会話ログの場合は学生とAIの発言を区別し、日時・講義の列があれば対応する集計も行います。主テーマと質問の種類を分類し、先生向けレポートと分類CSVを作成します。VideoQ MCPは、補足候補を字幕と照合するときに使います。
+VideoQの質問履歴（videoq.jp本体のMCP）または質問ログCSVを読み込み、よく出る質問と授業で補足したい点をまとめます。CSVは質問本文の列があれば分析できます。会話ログの場合は学生とAIの発言を区別し、日時・講義の列があれば対応する集計も行います。主テーマと質問の種類を分類し、先生向けレポートと分類CSVを作成します。VideoQ MCPは、補足候補を字幕と照合するときに使います。
 
 [架空データと出力例](examples/question-trends/README.md)・[検証範囲](docs/question-trends-verification.md)。ChatGPT版は添付・ダウンロード、Claude版はWeb版の添付とClaude Codeのローカル作業に対応した手順です。ChatGPT版は実登録からサンプルCSVの分析・レポートと分類CSVのダウンロードまで確認済みです。Claude版の一連の分析実行は未検証です。
 
