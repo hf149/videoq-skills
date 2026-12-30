@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""用語さくいん(videoq-term-index)のデータを、学習マップのキーワードの下に付ける。
+"""用語索引(videoq-term-index)のデータを、学習マップのキーワードの下に付ける。
 
 使い方: python3 attach_terms.py graph.json index-dataフォルダ 出力.json
 各用語は、くわしい説明の場面(なければ最初の場面)の時刻が入るキーワードの下に置く。
@@ -71,7 +71,7 @@ def attach(lecture, terms, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("graph", type=Path)
-    parser.add_argument("index", type=Path, help="用語さくいんの index-data フォルダ")
+    parser.add_argument("index", type=Path, help="用語索引の index-data フォルダ")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     try:
@@ -87,7 +87,7 @@ def main():
                 raise ValueError(f"{lecture['title']}: 1つの講義に複数の動画があります")
             key = keys.pop()
             if key not in index:
-                raise ValueError(f"{lecture['title']}: 用語さくいんのデータ {key} がありません")
+                raise ValueError(f"{lecture['title']}: 用語索引のデータ {key} がありません")
             used.add(key)
             attach(lecture, index[key], key)
     except (OSError, ValueError, KeyError, TypeError) as x:
@@ -99,7 +99,7 @@ def main():
             print(f"  {n['label']}: {'、'.join(t['label'] for t in n['terms']) or '-'}")
     print(f"{sum(len(n['terms']) for l in data['lectures'] for n in l['nodes'])}用語を付けました")
     if set(index) - used:
-        print(f"マップにない講義のさくいんは使っていません: {'、'.join(sorted(set(index) - used))}")
+        print(f"マップにない講義の索引は使っていません: {'、'.join(sorted(set(index) - used))}")
 
 
 if __name__ == "__main__":

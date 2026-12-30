@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""用語さくいんのデータを点検し、1つのHTMLにまとめる。
+"""用語索引のデータを点検し、1つのHTMLにまとめる。
 
 使い方: python3 build.py 作業フォルダ [--check 講座ID-動画ID]
 入力:   config.json, index-data/<講座ID>-<動画ID>.json

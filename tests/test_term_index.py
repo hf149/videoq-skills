@@ -37,7 +37,7 @@ class TermIndexTest(unittest.TestCase):
         r = self.build(self.sample)
         self.assertEqual(r.returncode, 0, r.stderr)
         page = self.out().read_text(encoding="utf-8")
-        self.assertIn("A &amp; B 用語さくいん", page)
+        self.assertIn("A &amp; B 用語索引", page)
         self.assertNotIn("/*DATA*/", page)
         self.assertNotIn("/*CONFIG*/", page)
 
