@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""get_chat_historyの結果(JSON)を検査し、質問者と回答を除いた作業用JSONと基礎集計を作る。"""
+"""get_chat_historyの結果(JSON)を検査し、質問者と回答を除いた作業用JSONと基礎集計を作る。
+
+--video で講義回の動画を指定すると、その回に関する質問を選び出す。
+"""
 import argparse
 import json
 import re
@@ -63,7 +66,40 @@ def to_record(item, zone, where):
     }
 
 
-def profile(pages, utc_offset="+00:00"):
+def mark_lecture(records, videos):
+    """回答が引用した動画で分ける。履歴には、学生が見ていた動画は記録されていない。"""
+    for record in records:
+        cited = {c["video_id"] for c in record["cited_scenes"]} - {None}
+        record["lecture_match"] = "cited" if cited & videos else "other" if cited else "none"
+
+
+def choose_lecture(records, decisions):
+    """引用がある質問は含め、残りは1件ずつの判断に従う。判断のない質問があれば止める。"""
+    if not isinstance(decisions, dict):
+        raise ValueError('判断のファイルは {"Q12": {"include": true, "reason": "理由"}} の形にしてください')
+    unknown = sorted(set(decisions) - {r["id"] for r in records})
+    if unknown:
+        raise ValueError(f"履歴にない質問IDがあります: {', '.join(unknown)}")
+    for key, value in decisions.items():
+        if (not isinstance(value, dict) or type(value.get("include")) is not bool
+                or not isinstance(value.get("reason"), str) or not value["reason"].strip()):
+            raise ValueError(f"{key}: include(true/false)と reason(理由)が必要です")
+    missing = [r["id"] for r in records if r["lecture_match"] != "cited" and r["id"] not in decisions]
+    if missing:
+        raise ValueError(f"講義回に関するか判断していない質問が{len(missing)}件あります: {', '.join(missing)}")
+    chosen, excluded = [], []
+    for record in records:
+        decision = decisions.get(record["id"])
+        if decision and not decision["include"]:
+            excluded.append(record["id"])
+            continue
+        record["lecture_basis"] = "citation" if record["lecture_match"] == "cited" else "content"
+        record["lecture_reason"] = decision["reason"].strip() if decision else ""
+        chosen.append(record)
+    return chosen, excluded
+
+
+def profile(pages, utc_offset="+00:00", videos=None, decisions=None):
     zone = parse_offset(utc_offset)
     totals, found, repeated = {}, {}, 0
     warnings = []
@@ -97,6 +133,27 @@ def profile(pages, utc_offset="+00:00"):
         warnings.append("取得中に件数が変わりました。新しい質問が増えた可能性があります。先頭のページを取り直してください")
     ordered = [found[k] for k in sorted(found)]
     records = [r for r in ordered if r["question"]]
+    course_valid, lecture = len(records), None
+    if videos:
+        if len(totals) > 1:
+            raise ValueError("講義回を指定するときは、1つの講座の履歴だけを渡してください")
+        mark_lecture(records, set(videos))
+        match = Counter(r["lecture_match"] for r in records)
+        lecture = {"video_ids": sorted(set(videos)), "course_valid_questions": course_valid,
+                   "cited": match["cited"], "cited_other_only": match["other"], "no_citation": match["none"]}
+        if records and not match["cited"]:
+            warnings.append("この動画を引用した回答がありません。動画IDが正しいか確かめてください")
+        if decisions is None:
+            lecture["selected"] = False
+            lecture["needs_decision"] = [r["id"] for r in records if r["lecture_match"] != "cited"]
+            warnings.append("講義回の質問をまだ選んでいません。以下の件数は講座全体です。needs_decision を読んで判断し、--decisions で渡してください")
+        else:
+            records, excluded = choose_lecture(records, decisions)
+            basis = Counter(r["lecture_basis"] for r in records)
+            lecture.update(selected=True, by_citation=basis["citation"], by_content=basis["content"],
+                           excluded_ids=excluded)
+            if incomplete:
+                warnings.append("講座の履歴を全件読めていないため、この講義回の質問をすべて集めたとは言えません")
     duplicates = sum(n - 1 for n in Counter((r["question"], r["course"]) for r in records).values())
     if duplicates:
         warnings.append("完全一致の重複候補を削除せず数えています。別の学生の質問の可能性があります")
@@ -108,7 +165,7 @@ def profile(pages, utc_offset="+00:00"):
     stats = {
         "source": "get_chat_history", "complete": not incomplete, "incomplete_courses": incomplete,
         "input_records": len(found), "repeated_across_pages": repeated,
-        "empty_questions": len(ordered) - len(records), "valid_questions": len(records),
+        "empty_questions": len(ordered) - course_valid, "valid_questions": len(records),
         "exact_duplicate_extra_rows": duplicates,
         "missing_dates": sum(not r["date"] for r in records),
         "by_date": dict(sorted(Counter(r["date"] for r in records if r["date"]).items())),
@@ -117,6 +174,8 @@ def profile(pages, utc_offset="+00:00"):
         "date_policy": f"UTC{utc_offset} の暦日。get_chat_analytics の日別件数はUTCの暦日",
         "warnings": warnings,
     }
+    if lecture:
+        stats["lecture"] = lecture
     return stats, records
 
 
@@ -125,11 +184,18 @@ def main():
     parser.add_argument("pages", type=Path, nargs="+", help="get_chat_historyの各ページを保存したJSON")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--utc-offset", default="+00:00", help="日別集計に使う時差。日本時間なら +09:00")
+    parser.add_argument("--video", type=int, action="append", metavar="ID",
+                        help="講義回の動画ID。1回が複数の動画に分かれていれば繰り返し指定")
+    parser.add_argument("--decisions", type=Path,
+                        help='引用のない質問などの判断。{"Q12": {"include": true, "reason": "理由"}}')
     args = parser.parse_args()
     try:
         if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
             raise ValueError("出力先が空ではありません。別のフォルダを指定してください")
-        stats, records = profile([(p.name, *load_page(p)) for p in args.pages], args.utc_offset)
+        if args.decisions and not args.video:
+            raise ValueError("--decisions は --video と一緒に使ってください")
+        decisions = json.loads(args.decisions.read_text(encoding="utf-8-sig")) if args.decisions else None
+        stats, records = profile([(p.name, *load_page(p)) for p in args.pages], args.utc_offset, args.video, decisions)
         args.out.mkdir(parents=True, exist_ok=True)
         for name, obj in (("profile.json", stats), ("questions.json", records)):
             (args.out / name).write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -138,6 +204,13 @@ def main():
     print(f"取得{stats['input_records']}件 / ページ間の重なり{stats['repeated_across_pages']}件 / "
           f"空質問{stats['empty_questions']}件 / 有効質問{stats['valid_questions']}件 / "
           f"全件取得: {'はい' if stats['complete'] else 'いいえ'}")
+    lecture = stats.get("lecture")
+    if lecture and lecture["selected"]:
+        print(f"講義回の質問: {stats['valid_questions']}件（回答の引用から{lecture['by_citation']}件、"
+              f"内容の判断から{lecture['by_content']}件）/ 講座全体{lecture['course_valid_questions']}件")
+    elif lecture:
+        print(f"この動画を引用: {lecture['cited']}件 / 別の動画だけを引用: {lecture['cited_other_only']}件 / "
+              f"引用なし: {lecture['no_citation']}件")
     print(f"出力: {args.out / 'profile.json'}, {args.out / 'questions.json'}")
     for message in stats["warnings"]:
         print(f"注意: {message}")
