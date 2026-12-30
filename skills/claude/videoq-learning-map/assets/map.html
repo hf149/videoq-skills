@@ -136,11 +136,30 @@ html:has(#map-dialog[open]) { overflow: hidden; }
 .merging-node rect { fill:white; stroke:#aeb9c6; }
 svg .changed-family rect { stroke:var(--accent); stroke-width:2; }
 .map-scroll svg[hidden] { display:none; }
+svg .term-head rect { fill:#f1f5fa; }
+svg .term rect { stroke:#d3dae2; }
+svg a.same rect { fill:#fff3d6; stroke:#b97a00; stroke-width:2; }
+.spine { fill:none; stroke:#b9c4d0; }
+.term-label { height:100%; display:flex; align-items:center; justify-content:space-between; gap:5px; font:500 12.5px/1.12 var(--sans); overflow-wrap:anywhere; }
+.term-label small { flex:none; font:10.5px ui-monospace,monospace; color:var(--muted); }
+.cell { flex:1 0 150px; width:0; display:flex; flex-direction:column; gap:6px; }
+.cell .node { flex:none; width:auto; }
+.terms { display:grid; gap:3px; margin-left:10px; padding-left:8px; border-left:2px solid var(--line); }
+.terms a { display:flex; justify-content:space-between; align-items:baseline; gap:6px; padding:3px 6px; border-radius:4px; font-size:13px; line-height:1.35; text-decoration:none; overflow-wrap:anywhere; }
+.terms a:hover, .terms a.matched { background:#edf4ff; color:var(--accent); }
+.terms time { flex:none; font-size:11px; color:var(--muted); }
+.flow:has(.cell) { align-items:flex-start; }
+.flow:has(.cell) > .step { align-self:flex-start; margin-top:34px; }
+@media (max-width:600px) {
+  .cell { width:auto; flex:auto; }
+  .flow:has(.cell) { align-items:stretch; }
+  .flow:has(.cell) > .step { margin:0; align-self:center; }
+}
 </style>
 <header><span class="brand">VideoQ</span><span class="bar"></span><span>講義の知識グラフ</span></header>
 <div class="shell"><aside><details id="index" open><summary>講義目次</summary><nav aria-label="講義目次">@@NAV@@</nav></details></aside>
 <main><div class="heading"><h1>@@TITLE@@</h1><p>@@INTRO@@</p>
-<div class="counts"><span><strong>@@LECTURES@@</strong>講義動画</span><span><strong>@@NODES@@</strong>キーワード</span><span><strong>@@EDGES@@</strong>講義間のつながり</span></div></div>
+<div class="counts"><span><strong>@@LECTURES@@</strong>講義動画</span><span><strong>@@NODES@@</strong>キーワード</span>@@TERMS@@<span><strong>@@EDGES@@</strong>講義間のつながり</span></div></div>
 <div id="finder" role="search" hidden>
 <label for="query">キーワード検索</label>
 <div class="input-wrap"><span class="lens" aria-hidden="true"></span>
@@ -152,13 +171,13 @@ svg .changed-family rect { stroke:var(--accent); stroke-width:2; }
 <p class="hint">キーワードを選ぶと、その場面からVideoQを別タブで開きます。</p>
 <details class="over-view" open><summary>全体図</summary><div class="map-panel"><div class="map-toolbar"><strong id="expanded-title" hidden>全体図</strong><span class="video-return-hint">動画からは「戻る」で全体図へ</span><button id="expand-map" type="button" aria-controls="lecture-graph" hidden>全画面で見る</button></div><div id="levels" hidden><div class="level-head"><strong>表示の粒度</strong>
 <div class="level-buttons" role="group" aria-label="知識グラフの粒度">
-<button type="button" value="theme">講義テーマ</button><button type="button" value="topic">主要概念</button><button type="button" value="detail">キーワード</button></div>
+<button type="button" value="theme">講義テーマ</button><button type="button" value="topic">主要概念</button><button type="button" value="detail">キーワード</button><button type="button" value="term">用語</button></div>
 <small id="level-stats"></small></div><p id="level-change" aria-live="polite"></p></div><div id="lecture-graph" class="map-scroll" tabindex="0" aria-label="スクロールして全講義を表示">@@OVERVIEW@@</div></div></details>
 <dialog id="map-dialog" aria-label="全体図"></dialog>
 @@SECTIONS@@
 <footer>再生位置の根拠：@@SOURCE@@</footer></main></div>
 <script>
-const levelNames = {theme: '講義テーマ', topic: '主要概念', detail: 'キーワード'};
+const levelNames = {theme: '講義テーマ', topic: '主要概念', detail: 'キーワード', term: '用語'};
 const levelControls = document.querySelector('#levels');
 const levelStats = document.querySelector('#level-stats');
 const transitionNote = document.querySelector('#level-change');
@@ -174,6 +193,25 @@ for (const svg of document.querySelectorAll('.map-scroll svg[data-level]')) {
 let active = layers.get('detail');
 const graph = active.svg;
 let trackedLeaf = null;
+// 4段目(用語)。キーワードは見出しとして残し、用語はその下にぶら下げる
+const termNodes = new Map([...document.querySelectorAll('.map-scroll a.term')].map(a => [a.dataset.term, a]));
+const termsOf = id => [...termNodes.values()].filter(a => a.dataset.owner === id);
+const sameNodes = [...document.querySelectorAll('svg[data-level="term"] a[data-same]')];
+function showSame(link) {
+  const mates = link ? sameNodes.filter(a => a.dataset.same === link.dataset.same) : [];
+  sameNodes.forEach(a => a.classList.toggle('same', mates.length > 1 && mates.includes(a)));
+  if (!link) return;
+  const lectures = [...new Set(mates.map(a => a.dataset.row))];
+  transitionNote.textContent = '「' + link.dataset.same + '」' + (lectures.length > 1
+    ? 'は 第' + lectures.join('・') + '講 で説明があります(黄色の枠)' : 'は この講義で説明があります');
+}
+for (const link of sameNodes) {
+  for (const event of ['mouseenter','focus']) link.addEventListener(event, () => {
+    if (link.dataset.owner) trackedLeaf = link.dataset.owner;
+    showSame(link);
+  });
+  for (const event of ['mouseleave','blur']) link.addEventListener(event, () => showSame(null));
+}
 function highlight(id) {
   active.svg.classList.toggle('is-focused', Boolean(id));
   const connected = new Set([id]);
@@ -208,7 +246,7 @@ function updateLevelControls() {
     button.hidden = !layers.has(button.value);
     button.setAttribute('aria-pressed', String(button.value === active.svg.dataset.level));
   }
-  levelStats.textContent = active.svg.dataset.count + 'ノード · 講義間の関係 ' + active.svg.dataset.relations + '本';
+  levelStats.textContent = active.svg.dataset.count + (active.svg.dataset.level === 'term' ? '語 · 講義間の関係 ' : 'ノード · 講義間の関係 ') + active.svg.dataset.relations + '本';
 }
 function switchLevel(level, animate = true) {
   const next = layers.get(level);
@@ -220,7 +258,11 @@ function switchLevel(level, animate = true) {
   const broadNode = finer ? reference : nextNode;
   const fineLayer = finer ? next : prior;
   const family = new Set(JSON.parse(broadNode.dataset.members).map(id => fineLayer.byLeaf.get(id)));
-  const children = [...family].map(node => node.dataset.label).join('・');
+  const fineLevel = fineLayer.svg.dataset.level;
+  const names = [...family].flatMap(node => fineLevel === 'term' ? termsOf(node.dataset.node) : [node])
+    .map(node => node.dataset.label);
+  const children = (names.length > 12 ? names.slice(0, 10).join('・') + ' ほか' + (names.length - 10) + '語' : names.join('・')) || '(用語なし)';
+  const offset = reference.getBoundingClientRect().top;
   // Keep a common coordinate system so the same lecture stays on screen.
   highlight(null);
   for (const ghost of prior.svg.querySelectorAll('.merging-node')) ghost.remove();
@@ -228,6 +270,8 @@ function switchLevel(level, animate = true) {
   active = next;
   active.svg.removeAttribute('hidden');
   trackedLeaf = reference.dataset.node;
+  // 用語の段だけ行の高さが違うため、見ていた場所が画面の同じ高さに来るようにする
+  viewport.scrollTop += nextNode.getBoundingClientRect().top - offset;
   const motion = animate && !matchMedia('(prefers-reduced-motion: reduce)').matches && Boolean(nextNode.animate);
   const timing = {duration: 390, easing: 'ease-out'};
   const x = node => Number(node.querySelector('rect').getAttribute('x'));
@@ -256,6 +300,11 @@ function switchLevel(level, animate = true) {
                    timing);
     }
   }
+  termNodes.forEach(node => {
+    node.setAttribute('target', panel.classList.contains('expanded') ? '_top' : '_blank');
+    node.classList.toggle('changed-family', level === 'term' && family.has(active.byLeaf.get(node.dataset.owner)));
+    if (motion && level === 'term') node.animate([{transform: 'translateY(-10px)', opacity: 0}, {transform: 'none', opacity: 1}], timing);
+  });
   transitionNote.textContent = finer ? '展開　' + broadNode.dataset.label + ' → ' + children :
                                        '集約　' + children + ' → ' + broadNode.dataset.label;
   updateLevelControls();
@@ -274,14 +323,23 @@ function normalize(text) {
   return text.normalize('NFKC').toLocaleLowerCase('ja')
     .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 96));
 }
-const keywords = [...document.querySelectorAll('.flow .node')].map(card => {
+const cardOf = new Map([...document.querySelectorAll('.flow .node')].map(card => [card.dataset.key, card]));
+const keywords = [...document.querySelectorAll('.flow .node, .flow .terms a')].map(card => {
   const heading = card.closest('section').querySelector('h2');
   const lecture = '第' + heading.querySelector('span').textContent + '講　' + heading.lastChild.textContent;
+  if (card.dataset.owner) {
+    const term = card.firstChild.textContent;
+    const parent = cardOf.get(card.dataset.owner).querySelector('b').textContent;
+    const own = normalize(term + ' ' + (card.dataset.words || ''));
+    return {card, id: card.dataset.key, owner: card.dataset.owner, label: term, lecture: lecture + '　›　' + parent,
+      summary: card.title, time: card.querySelector('time').textContent, own, text: own + ' ' + normalize(lecture)};
+  }
   const label = card.querySelector('b').textContent;
   return {
-    card, id: card.dataset.key, label, lecture,
+    card, id: card.dataset.key, owner: card.dataset.key, label, lecture,
+    own: normalize(label + ' ' + (card.dataset.words || '')),
     time: card.querySelector('time').textContent,
-    text: normalize([label, lecture, card.querySelector('.summary').textContent,
+    text: normalize([label, lecture, card.querySelector('.summary').textContent, card.dataset.words || '',
       ...[...layers.values()].map(layer => layer.byLeaf.get(card.dataset.key).dataset.label)].join(' '))
   };
 });
@@ -302,10 +360,16 @@ function resultRow(item) {
   locate.setAttribute('aria-label', item.label + 'を図で見る');
   locate.onclick = () => {
     overview.open = true;
-    const dot = active.byLeaf.get(item.id);
+    if (termNodes.has(item.id)) switchLevel('term', false);
+    const dot = termNodes.get(item.id) || active.byLeaf.get(item.id);
     dot.focus({preventScroll: true});
     dot.scrollIntoView({block: 'center', inline: 'center'});
   };
+  if (item.summary) {
+    const about = document.createElement('small');
+    about.textContent = item.summary;
+    link.append(about);
+  }
   row.append(link, locate);
   return row;
 }
@@ -314,16 +378,23 @@ function search() {
   const hits = [];
   const matchedNodes = new Set();
   for (const item of keywords) {
-    const match = words.length > 0 && words.every(word => item.text.includes(word));
+    const match = words.length > 0 && words.every(word => item.text.includes(word)) &&
+      (!termNodes.has(item.id) || words.some(word => item.own.includes(word)));
     item.card.classList.toggle('matched', match);
-    if (match) { hits.push(item); matchedNodes.add(active.byLeaf.get(item.id)); }
+    if (match) { hits.push(item); matchedNodes.add(active.byLeaf.get(item.owner)); }
+    termNodes.get(item.id)?.classList.toggle('matched', match);
   }
   active.nodes.forEach(node => node.classList.toggle('matched', matchedNodes.has(node)));
+  if (termNodes.size) {
+    // 名前や読みが合うものを先に、同じ順位の中では講義順に並べる
+    const rank = item => words.every(word => item.own.includes(word)) ? 0 : 1;
+    hits.sort((a, b) => rank(a) - rank(b));
+  }
   results.replaceChildren(...hits.map(resultRow));
   results.hidden = !hits.length;
   reset.hidden = !query.value;
   if (!words.length) status.textContent = '';
-  else if (hits.length) status.textContent = hits.length + '件のキーワードが見つかりました';
+  else if (hits.length) status.textContent = hits.length + (termNodes.size ? '件のキーワード・用語' : '件のキーワード') + 'が見つかりました';
   else status.textContent = '該当するキーワードはありません。別の語で検索してください。';
 }
 function clearQuery() {
@@ -348,7 +419,7 @@ finder.before(finderHome);
 function setExpanded(expanded) {
   panel.classList.toggle('expanded', expanded);
   expandedTitle.hidden = !expanded;
-  for (const link of [...active.nodes, ...results.querySelectorAll('a')]) {
+  for (const link of [...active.nodes, ...termNodes.values(), ...results.querySelectorAll('a')]) {
     link.setAttribute('target', expanded ? '_top' : '_blank');
   }
   expandButton.textContent = expanded ? '全画面を閉じる' : '全画面で見る';
@@ -392,18 +463,18 @@ dialog.addEventListener('close', () => {
 });
 // Keep the return point on the map's own history entry, including for local HTML.
 panel.addEventListener('click', event => {
-  const link = event.target.closest('a[data-node]');
+  const link = event.target.closest('a[data-node], a[data-term]');
   if (!link || link.getAttribute('target') !== '_top' || event.button !== 0 ||
       event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const mapReturn = {
-    level: active.svg.dataset.level, node: link.dataset.node, fromResults: results.contains(link), query: query.value,
+    level: active.svg.dataset.level, node: link.dataset.node || link.dataset.term, fromResults: results.contains(link), query: query.value,
     top: viewport.scrollTop, left: viewport.scrollLeft, resultsTop: results.scrollTop
   };
   history.replaceState({...history.state, videoqMapReturn: mapReturn}, '');
 });
 window.addEventListener('pageshow', () => {
   const saved = history.state?.videoqMapReturn;
-  if (!saved || !leafLayer.byLeaf.has(saved.node)) return;
+  if (!saved || !leafLayer.byLeaf.has(saved.node) && !termNodes.has(saved.node)) return;
   overview.open = true;
   if (document.fullscreenElement !== panel) expandInPage();
   switchLevel(saved.level || 'detail', false);
@@ -411,7 +482,7 @@ window.addEventListener('pageshow', () => {
   search();
   requestAnimationFrame(() => {
     const result = [...results.querySelectorAll('a')].find(link => link.dataset.node === saved.node);
-    const focusTarget = (saved.fromResults && result) || active.byLeaf.get(saved.node);
+    const focusTarget = (saved.fromResults && result) || termNodes.get(saved.node) || active.byLeaf.get(saved.node);
     focusTarget.focus({preventScroll: true});
     viewport.scrollTo(saved.left, saved.top);
     results.scrollTop = saved.resultsTop;
@@ -421,6 +492,11 @@ window.addEventListener('pageshow', () => {
   });
 });
 levelControls.hidden = false;
+if (termNodes.size) {
+  document.querySelector('.hint').textContent = 'キーワードや用語を選ぶと、その場面からVideoQを別タブで開きます。';
+  document.querySelector('label[for="query"]').textContent = 'キーワード・用語の検索';
+  query.placeholder = '用語・よみ・英語・講義名で検索';
+}
 updateLevelControls();
 search();
 

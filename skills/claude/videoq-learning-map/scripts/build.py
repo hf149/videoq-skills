@@ -32,6 +32,9 @@ def validate_node(node):
         raise ValueError(f"URLと開始秒が一致しません: {node['id']}")
     for field in ("id", "label", "summary"):
         string(node[field])
+    words = node.get("words", [])
+    if not isinstance(words, list) or any(not isinstance(w, str) for w in words):
+        raise ValueError(f"wordsは文字列の一覧にしてください: {node['id']}")
 
 
 
@@ -138,10 +141,69 @@ def overview(lectures, edges, level, ncols):
             + markers.replace("layer-", level + "-") + ''.join(bridges + order + cells) + '</svg>')
 
 
+def terms_view(lectures, edges, ncols):
+    """キーワードの位置を保ったまま、その下に用語を縦に並べる。"""
+    col, wide, chip, step, head = 178, 154, 143, 42, 60
+    left = 16
+    rail = left + ncols * col
+    spots, cells, order, bridges, top = {}, [], [], [], 34
+    for row, lecture in enumerate(lectures, 1):
+        most = max(len(n.get("terms", [])) for n in lecture["nodes"])
+        bottom = top + head + 8 + most * step
+        cells.append(f'<text class="row-title" x="16" y="{top - 10}">{row:02d}　{string(lecture["title"])}</text>')
+        for c, node in enumerate(lecture["nodes"]):
+            x = left + c * col
+            spots[node["id"]] = x, top, bottom
+            if c:
+                order.append(f'<path class="order" d="M{x-col+wide} {top+30} H{x-4}" marker-end="url(#term-next)"/>')
+            label, time = string(node["label"]), timestamp(node["seconds"])
+            members = escape(json.dumps([node["id"]], ensure_ascii=False), quote=True)
+            cells.append(
+                f'<a class="term-head" data-members="{members}" data-label="{label}" data-same="{label}" data-row="{row}" '
+                f'href="{string(node["url"])}" target="_blank" rel="noopener noreferrer" data-node="{string(node["id"])}" '
+                f'aria-label="{label}、{time}から再生"><title>{label}｜{string(node["summary"])}（{time}）</title>'
+                f'<rect x="{x}" y="{top}" width="{wide}" height="{head}" rx="6"/>'
+                f'<foreignObject x="{x+6}" y="{top+1}" width="{wide-12}" height="{head-2}"><div xmlns="http://www.w3.org/1999/xhtml" '
+                f'class="map-label">{label}<small>▶ {time}</small></div></foreignObject></a>')
+            terms = node.get("terms", [])
+            first = top + head + 8
+            if terms:
+                ticks = "".join(f'M{x+4} {first+i*step+18} h7' for i in range(len(terms)))
+                cells.append(f'<path class="spine" d="M{x+4} {top+head} V{first+(len(terms)-1)*step+18} {ticks}"/>')
+            for i, term in enumerate(terms):
+                y = first + i * step
+                name, time = string(term["label"]), timestamp(term["seconds"])
+                cells.append(
+                    f'<a class="term" data-term="{string(term["id"])}" data-owner="{string(node["id"])}" data-label="{name}" '
+                    f'data-same="{name}" data-row="{row}" href="{string(term["url"])}" target="_blank" rel="noopener noreferrer" '
+                    f'aria-label="{name}、{time}から再生"><title>{name}｜{string(term["summary"])}（{time}）</title>'
+                    f'<rect x="{x+wide-chip}" y="{y}" width="{chip}" height="36" rx="5"/>'
+                    f'<foreignObject x="{x+wide-chip+6}" y="{y+1}" width="{chip-10}" height="34"><div xmlns="http://www.w3.org/1999/xhtml" '
+                    f'class="term-label"><span>{name}</span><small>{time}</small></div></foreignObject></a>')
+        top = bottom + 56
+    for i, edge in enumerate(edges):
+        x1, y1, b1 = spots[edge["from"]]
+        x2, y2, _ = spots[edge["to"]]
+        down, route = x1 + wide + 6 + (i % 3) * 4, rail + (i % 9) * 7
+        x2 += wide - 22
+        path = f'M{x1+wide} {y1+44} H{down} V{b1+(i%4)*3} H{route} V{y2-4-(i%3)*2} H{x2} V{y2-1}'
+        bridges.append(f'<path class="across" data-start="{string(edge["from"])}" data-end="{string(edge["to"])}" d="{path}" '
+                       f'marker-end="url(#term-related)"><title>{string(edge["reason"])}</title></path>')
+    markers = "".join(
+        f'<marker id="term-{name}" viewBox="0 0 6 6" refX="6" refY="3" markerWidth="6" markerHeight="6" orient="auto">'
+        f'<path d="M0 0L6 3L0 6" fill="{color}"/></marker>' for name, color in (("next", "#4e6678"), ("related", "#6d7d92")))
+    count = sum(len(n.get("terms", [])) for lecture in lectures for n in lecture["nodes"])
+    width = rail + 72
+    return (f'<svg data-level="term" data-count="{count}" data-relations="{len(edges)}" hidden xmlns="http://www.w3.org/2000/svg" '
+            f'viewBox="0 0 {width} {top - 30}" style="min-width:{width * .82:.0f}px" aria-label="キーワードごとの用語">'
+            f'<defs>{markers}</defs>' + "".join(bridges + order + cells) + "</svg>")
+
+
 def render(data):
     lectures = data["lectures"]
     lookup = {}
     incoming = defaultdict(list)
+    term_ids = set()
     if not lectures:
         raise ValueError("講義がありません")
     for index, lecture in enumerate(lectures, 1):
@@ -155,6 +217,27 @@ def render(data):
                 raise ValueError(f"IDの重複または時刻の逆転: {node['id']}")
             lookup[node["id"]] = (index, node)
             previous = node["seconds"]
+            before = -1
+            for term in node.get("terms", []):
+                validate_node(term)
+                if term["id"] in term_ids or term["seconds"] < before:
+                    raise ValueError(f"用語のIDの重複または時刻の逆転: {term['id']}")
+                term_ids.add(term["id"])
+                before = term["seconds"]
+    if term_ids & set(lookup):
+        raise ValueError("用語とキーワードでIDが重複しています")
+
+    def words(node):
+        return f' data-words="{escape(" ".join(node["words"]), quote=True)}"' if node.get("words") else ""
+
+    def cell(node):
+        if not term_ids:
+            return node_link(node)
+        items = "".join(
+            f'<a href="{string(t["url"])}" target="_blank" rel="noopener noreferrer" data-key="{string(t["id"])}" '
+            f'data-owner="{string(node["id"])}"{words(t)} title="{string(t["summary"])}">{string(t["label"])}'
+            f'<time>{timestamp(t["seconds"])}</time></a>' for t in node.get("terms", []))
+        return f'<div class="cell">{node_link(node)}' + (f'<div class="terms">{items}</div>' if items else "") + '</div>'
 
     def node_link(node, lecture_number=None):
         name = string(node["label"])
@@ -168,7 +251,7 @@ def render(data):
                        f'<b>{name}</b><span class="summary">{string(node["summary"])}</span>')
             cls = "node"
         return (f'<a class="{cls}" href="{url}" target="_blank" rel="noopener noreferrer" '
-                f'data-key="{string(node["id"])}" aria-label="{name}（{time}から動画を開く）">{content}</a>')
+                f'data-key="{string(node["id"])}"{words(node)} aria-label="{name}（{time}から動画を開く）">{content}</a>')
 
     edges = set()
     for edge in data["edges"]:
@@ -188,7 +271,7 @@ def render(data):
         title = string(lecture["title"])
         nav.append(f'<a href="#lecture-{i}"><span>{i:02d}</span>{title}</a>')
         nodes = '<span class="step" aria-hidden="true">→</span>'.join(
-            node_link(node) for node in lecture["nodes"])
+            cell(node) for node in lecture["nodes"])
         cross = ""
         if incoming[i]:
             cross = (f'<details class="related"><summary>他の講義からのつながり '
@@ -197,10 +280,15 @@ def render(data):
         sections.append(f'<section id="lecture-{i}"><h2><span>{i:02d}</span>{title}</h2>'
                         f'<div class="flow">{nodes}</div>{cross}</section>')
     template = (Path(__file__).resolve().parents[1] / "assets/map.html").read_text(encoding="utf-8")
+    ncols = max(len(l["nodes"]) for l in lectures)
+    layers = [overview(rows, links, level, ncols) for level, rows, links in project_layers(lectures, data["edges"])]
+    if term_ids:
+        layers.append(terms_view(lectures, data["edges"], ncols))
     values = dict(TITLE=string(data["title"]), INTRO=string(data["intro"]),
                   SOURCE=string(data["source"]), LECTURES=str(len(lectures)), NODES=str(len(lookup)),
-                  EDGES=str(len(edges)), OVERVIEW="".join(overview(rows, edges, level, max(len(l["nodes"]) for l in lectures))
-                                    for level, rows, edges in project_layers(lectures, data["edges"])), NAV="".join(nav), SECTIONS="".join(sections))
+                  EDGES=str(len(edges)), OVERVIEW="".join(layers),
+                  TERMS=f"<span><strong>{len(term_ids)}</strong>用語</span>" if term_ids else "",
+                  NAV="".join(nav), SECTIONS="".join(sections))
     return re.sub(r"@@([A-Z]+)@@", lambda match: values[match[1]], template)
 
 

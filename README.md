@@ -8,7 +8,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 |---|---|---|---|
 | videoq-review-quiz | 講義字幕から学生用の復習問題HTML、先生用の解答・解説、要確認箇所一覧を作成 | [ZIP](dist/videoq-review-quiz-chatgpt.zip)・[使い方](docs/chatgpt.md) | [ZIP](dist/videoq-review-quiz-claude.zip)・[使い方](docs/claude.md) |
 | videoq-question-trends | 質問CSVを分類・集計し、根拠質問IDと具体例付きで授業の補足案を作成。字幕照合は任意 | [ZIP](dist/videoq-question-trends-chatgpt.zip)・[使い方](docs/question-trends-chatgpt.md) | [ZIP](dist/videoq-question-trends-claude.zip)・[使い方](docs/question-trends-claude.md) |
-| videoq-learning-map | 講義テーマ・主要概念・キーワードの粒度を切り替え、知識グラフの各ノードから動画の該当場面を視聴 | [ZIP](dist/videoq-learning-map-chatgpt.zip)・[使い方](docs/learning-map.md) | [ZIP](dist/videoq-learning-map-claude.zip)・[使い方](docs/learning-map.md) |
+| videoq-learning-map | 講義テーマ・主要概念・キーワードの粒度を切り替え、知識グラフの各ノードから動画の該当場面を視聴。用語さくいんのデータがあれば用語の段も表示 | [ZIP](dist/videoq-learning-map-chatgpt.zip)・[使い方](docs/learning-map.md) | [ZIP](dist/videoq-learning-map-claude.zip)・[使い方](docs/learning-map.md) |
 | videoq-term-index | 講義の用語を検索し、先生が説明している場面の動画を開ける用語さくいんHTMLを作成 | [ZIP](dist/videoq-term-index-chatgpt.zip)・[使い方](docs/term-index.md) | [ZIP](dist/videoq-term-index-claude.zip)・[使い方](docs/term-index.md) |
 
 ## 復習問題作成スキル（videoq-review-quiz）
@@ -38,6 +38,8 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 VideoQ MCPで講義動画と字幕を参照し、科目全体で何をどの順番で学ぶかを示すHTMLを生成します。各行が1本の動画に対応し、実線の矢印で動画内の説明順、破線の矢印で講義をまたぐ知識のつながりをたどれます。キーワードを選ぶと、その説明が始まる時刻からVideoQで視聴できます。
 
 全体図の「表示の粒度」では、科目を俯瞰する「講義テーマ」、動画内の話題を比べる「主要概念」、個別の場面を探す「キーワード」を選べます。粒度を変えると、親子関係に沿ってノードが展開・集約され、講義間の矢印もその粒度に合わせてまとまります。検索と全画面表示にも対応しています。
+
+[用語さくいん作成スキル](docs/term-index.md)のデータを加えると、キーワードの下に「用語」の段が増えます。用語が講義の流れのどこで出てくるかを確かめられ、同じ用語が出てくるほかの講義も示します。
 
 [ChatGPT版ZIP](dist/videoq-learning-map-chatgpt.zip) · [Claude版ZIP](dist/videoq-learning-map-claude.zip) · [依頼文の例と粒度の切り替え方](docs/learning-map.md)
 
