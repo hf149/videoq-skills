@@ -40,7 +40,7 @@ python3 skills/claude/videoq-question-trends/scripts/profile_csv.py /path/to/que
 
 ## VideoQの質問履歴を直接読む
 
-CSVの代わりに、videoq.jp本体のMCPから質問履歴を読めます。教材用のMCPとは接続先が違います。
+CSVの代わりに、VideoQ公式MCPから質問履歴を読めます。
 
 1. Claudeに、MCPサーバー `https://videoq.jp/api/mcp` を追加し、本人のVideoQアカウントで認可します。権限は読み取り（`videoq.read`）だけで足ります。
 2. 新しい会話で「この講座の質問履歴を分析して、授業で補足する点をまとめて」と依頼します。
@@ -52,7 +52,7 @@ CSVの代わりに、videoq.jp本体のMCPから質問履歴を読めます。�
 
 ## 任意の字幕照合
 
-VideoQ MCPを接続している場合は「上位の補足候補を講義字幕と照合して、動画リンクも付けて」と依頼します。接続手順は[Claude向けVideoQガイド](claude.md)を参照してください。未接続ならCSVのみの分析を完了し、字幕照合未実施と記載します。
+VideoQ MCPを接続している場合は「上位の補足候補を講義字幕と照合して、講義名と時刻も付けて」と依頼します。接続手順は[Claude向けVideoQガイド](claude.md)を参照してください。未接続ならCSVのみの分析を完了し、字幕照合未実施と記載します。
 
 ## 入力・出力の注意
 

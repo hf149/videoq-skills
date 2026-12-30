@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title><!--SUBJECT--> みんなの質問ショート</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#070c15;color:#fff;font:16px/1.6 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;overflow:hidden}
+body{transition:padding-right .25s}
+#app{position:relative;height:100vh;height:100dvh;max-width:460px;margin:0 auto;background:#111c2e}
+#feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+#feed::-webkit-scrollbar{display:none}
+.short{height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding:66px 24px 72px;display:flex;flex-direction:column;overflow:hidden}
+.k{color:#f5cf57;font-size:14px;font-weight:600;margin:0}
+.ask{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:18px}
+h2{font-size:clamp(21px,3.3vh,28px);line-height:1.45;margin:2px 0 0;font-weight:700}
+.ans{flex:1.15 1 0;padding-top:16px}
+.ans p{margin:2px 0 0;font-size:clamp(15px,2.2vh,18px);line-height:1.7}
+.ans .src{color:#a9b6cc;font-size:13px;margin-top:10px}
+.play{margin:0 -24px;aspect-ratio:16/9;background:#22365a;border:0;border-radius:0;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;width:auto;height:auto;padding:12px}
+.play i{width:68px;height:68px;border-radius:50%;background:#f5cf57;color:#111c2e;display:grid;place-content:center;font:700 26px/1 sans-serif;padding-left:5px}
+.play b{font-size:17px}.play span{font-size:13px;color:#c9d3e6}
+.play.on{background:#0c1524;box-shadow:inset 0 0 0 2px #f5cf57}.play.on i{background:none;color:#f5cf57;border:2px solid #f5cf57;padding:0}
+button{font:inherit;color:#fff;background:#1c2a43;border:1px solid #4a5c7d;border-radius:22px;min-width:44px;height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible{outline:3px solid #f5cf57;outline-offset:-3px}
+button:disabled{opacity:.35;cursor:default}
+.bar{position:absolute;left:14px;right:14px;display:flex;gap:8px;align-items:center}
+.top{top:max(10px,env(safe-area-inset-top))}.bottom{bottom:max(12px,env(safe-area-inset-bottom))}
+#no{margin-right:auto;font-variant-numeric:tabular-nums}
+#msg{flex:1;min-width:0;font-size:13px;line-height:1.5;color:#c9d3e6}
+.panel{position:absolute;inset:0;background:#111c2e;overflow:auto;padding:20px;z-index:2}
+.panel h1{font-size:21px;margin:0 70px 8px 0;line-height:1.5}
+.panel p{margin:0 0 14px;color:#c9d3e6;font-size:15px}
+#close{position:absolute;right:14px;top:14px}
+.panel ol{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px}
+.panel li button{width:100%;height:auto;text-align:left;border-radius:12px;padding:12px 14px}
+.panel li button[aria-current=true]{border-color:#f5cf57}
+.panel b,.panel small{display:block}.panel small{color:#a9b6cc;font-size:13px}
+#start{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:28px}
+#start h1{margin:0}#start p{margin:0}#start button{height:auto;min-height:50px;border-radius:25px;font-weight:600}
+.main{background:#f5cf57;color:#111c2e;border-color:#f5cf57}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<main id="app">
+<div id="feed" tabindex="-1"></div>
+<div class="bar top"><span id="no" aria-live="polite"></span><button id="open">一覧</button></div>
+<div class="bar bottom"><span id="msg" role="status"></span><button id="prev" aria-label="前の質問">↑</button><button id="next" aria-label="次の質問">↓</button></div>
+<section id="list" class="panel" aria-label="質問の一覧" hidden><h1><!--SUBJECT--><br>みんなの質問ショート</h1><button id="close">閉じる</button><p>見たい質問を選んでください。</p><ol></ol><p>動画が映らないときは、VideoQのログインが切れているかもしれません。</p><button id="relogin">VideoQにログインする</button></section>
+<section id="start" class="panel" aria-label="はじめに"><h1><!--SUBJECT--><br>みんなの質問ショート</h1><p>ほかの学生の質問を、先生の説明の場面と一緒に振り返ります。</p><p>先に、VideoQの動画が映るか確かめます。ログイン画面が出たら、ログインしてください。</p><button id="login">1. 動画を小窓で開いてみる</button><button id="go" class="main" disabled>2. 映ったので、はじめる</button><p id="warn" role="status"></p></section>
+</main>
+<script>
+const S=/*DATA*/[];
+const BASE=/*BASE*/'';
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const len=s=>{const n=Math.round(s.b-s.a);return n<60?n+'秒':Math.floor(n/60)+'分'+(n%60?n%60+'秒':'')};
+const KEY='videoq-shorts-ready';
+let i=0,playing=-1,count=0,pop=null,popBox=null,popTimer=0;
+// 動画だけのアドレスに #t=開始,終了 を付けると、終わりの時刻で自動で止まる。
+// 同じ動画の別の場面へ移るときも読み直すよう、毎回ちがう番号を付ける
+const clip=s=>`${BASE}${s.v}/stream?n=${++count}#t=${s.a},${s.b}`;
+// ログインしていないときは、こちらを開くとログイン画面に進む
+const page=s=>`${BASE}${s.v}?t=${Math.floor(s.a)}`;
+function popup(url){
+  const W=screen.availWidth,H=screen.availHeight,w=Math.min(976,Math.max(480,Math.round(W*.5))),h=Math.min(H-60,Math.round((w-16)*9/16)+64);
+  popBox={left:(screen.availLeft||0)+W-w};
+  pop=window.open(url,'videoqHint',`popup=yes,width=${w},height=${h},left=${popBox.left},top=${screen.availTop||0}`);
+  if(!pop){popBox=null;return false}
+  pop.focus();aside();
+  // ログイン画面を通ると小窓の状態を読めなくなるため、しばらく開いていた場合だけ「閉じた」と判断する
+  clearInterval(popTimer);let alive=0;
+  popTimer=setInterval(()=>{if(!pop.closed)alive++;else{clearInterval(popTimer);if(alive>=3)ended()}},1000);
+  return true;
+}
+// 小窓に隠れる分だけ、画面を左に寄せる(狭くなりすぎるときは寄せない)
+function aside(){const over=popBox?Math.max(0,window.screenX+window.outerWidth-popBox.left):0;
+  document.body.style.paddingRight=over&&window.innerWidth-over>=340?over+'px':''}
+function ended(){pop=popBox=null;playing=-1;aside();draw()}
+function play(n){
+  if(!popup(clip(S[n]))){$('msg').textContent='小窓を開けませんでした。ポップアップを許可してください。';return}
+  playing=n;draw();
+}
+const cards=S.map((s,n)=>{
+  const b=el('button',{className:'play',onclick:()=>play(n)},el('i'),el('b'),el('span'));
+  const c=el('article',{className:'short'},
+    el('div',{className:'ask'},el('p',{className:'k',textContent:'質問'}),el('h2',{textContent:s.q})),b,
+    el('div',{className:'ans'},el('p',{className:'k',textContent:'ポイント'}),el('p',{textContent:s.p}),
+      el('p',{className:'src',textContent:`${s.l}　${s.t}${s.n>1?`　同じ内容の質問 ${s.n}件`:''}`})));
+  $('feed').append(c);
+  const k=el('button',{onclick:()=>{panel(false);go(n,true)}},el('b',{textContent:`${n+1}. ${s.q}`}),el('small',{textContent:`${s.l}　${s.t}`}));
+  document.querySelector('#list ol').append(el('li',{},k));
+  return {c,b,k};
+});
+function draw(){
+  $('no').textContent=`${i+1} / ${S.length}`;$('prev').disabled=i===0;$('next').disabled=i===S.length-1;
+  $('msg').textContent=playing<0?'':'小窓を開いたまま次へ進むと、続けて再生します';
+  cards.forEach(({b,k},n)=>{const on=n===playing;b.classList.toggle('on',on);
+    b.children[0].textContent=on?'↺':'▶';b.children[1].textContent=on?'小窓で再生中(押すと最初から)':'先生の説明を見る';
+    b.children[2].textContent=`${len(S[n])}。終わると自動で止まります`;k.setAttribute('aria-current',n===i)});
+}
+function go(n,jump){if(n>=0&&n<S.length)cards[n].c.scrollIntoView({behavior:jump||matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+// 質問を移ったときに小窓が開いていれば、その質問の場面に切り替える
+let wait=0;
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)moved(cards.findIndex(x=>x.c===e.target))}),{root:$('feed'),threshold:.6});
+function moved(n){
+  i=n;draw();clearTimeout(wait);
+  wait=setTimeout(()=>{if(playing>=0&&playing!==i&&pop&&!pop.closed){pop.location.href=clip(S[i]);playing=i;draw()}},400);
+}
+cards.forEach(x=>seen.observe(x.c));
+function panel(on){$('list').hidden=!on;$(on?'close':'open').focus()}
+$('open').onclick=()=>panel(true);$('close').onclick=()=>panel(false);
+$('prev').onclick=()=>go(i-1);$('next').onclick=()=>go(i+1);
+$('relogin').onclick=()=>popup(page(S[i]));
+$('login').onclick=()=>{const ok=popup(page(S[0]));$('warn').textContent=ok?'':'小窓を開けませんでした。ポップアップを許可してください。';if(ok)$('go').disabled=false};
+$('go').onclick=()=>{try{localStorage.setItem(KEY,'1')}catch(e){}$('start').hidden=true;play(0)};
+try{if(localStorage.getItem(KEY))$('start').hidden=true}catch(e){}
+addEventListener('keydown',e=>{
+  if(!$('start').hidden)return;
+  if(!$('list').hidden){if(e.key==='Escape')panel(false);return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();go(i+(e.key==='ArrowDown'?1:-1))}
+});
+addEventListener('resize',aside);
+draw();
+</script>
+</body>
+</html>

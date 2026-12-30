@@ -2,16 +2,19 @@
 
 VideoQの講義字幕から、学生用の復習問題と先生用の解答・確認表を作成します。
 
-## 1. VideoQ MCPに接続する
+> [!NOTE]
+> 2026年12月30日に、手順をVideoQ公式MCP（`https://videoq.jp/api/mcp`）のツールに合わせました。公開されているツールの定義と照合したもので、**公式MCPにつないだ動作は未確認です**。公式MCPは再生リンクを返さないため、動画を小窓で開くアドレス（`playbackBase`）はVideoQの管理者に確認してください。
 
-教材MCPの利用を許可された、ご自身のVideoQアカウントが必要です。[VideoQ MCP導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)で最新の手順と接続先を確認してください。
+## 1. VideoQ公式MCPに接続する
+
+ご自身のVideoQアカウントが必要です。権限は読み取り（`videoq.read`）だけで足ります。
 
 ChatGPTの「プラグイン」→「＋」→「カスタム MCP サーバーを追加」で、次を設定します。
 
 | 項目 | 値 |
 |---|---|
 | 名前 | VideoQ MCP |
-| サーバーURL | `https://mprg-videoq-mcp.tail6b31a4.ts.net/api/mcp/materials` |
+| サーバーURL | `https://videoq.jp/api/mcp` |
 | 認証 | OAuth |
 
 注意事項を確認して作成し、必要に応じてインストール・接続を行います。本人のVideoQアカウントでログインし、認可画面のアカウントと権限を確認してください。既に接続済みなら再登録は不要です。

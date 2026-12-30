@@ -17,7 +17,9 @@
 {"subject": "画像処理", "playbackBase": "https://(VideoQのホスト)/api/materials-playback/"}
 ```
 
-`playbackBase` は推測せず、`search_scenes` の結果にある再生リンクから、`<講座ID>/<動画ID>?t=…` より前の部分を取る。
+`playbackBase` は、動画を小窓で開くアドレスの前半。公式MCPは再生リンクを返さないので、先生かVideoQの管理者に聞く。推測して作らない。ツールの結果に `playback_url` があるときは、その**ホスト名だけ**を取り、後に `/api/materials-playback/` を付ける。
+
+画面で開くのは `<playbackBase><講座ID>/<動画ID>?t=<秒>` の形だけで、videoq.jpの動画ページ（`/videos/<動画ID>`）の形には対応していない。講座IDと動画IDは接続先ごとに違うことがあるため、組み立てる前に1つ開き、同じ講義が映るか確かめる。自分で開けなければ、先生に1か所だけ試してもらう。アドレスが分からないときは、動画のリンクが働かないことを先に伝え、進め方を決めてもらう。
 
 ## quiz-data/<講座ID>-<動画ID>.json
 

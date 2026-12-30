@@ -2,9 +2,12 @@
 
 [Claude用ZIP](../dist/videoq-review-quiz-claude.zip)を使います。スキル名は `videoq-review-quiz` です。既存のClaude Code用スキルを基に、Claude Webでの接続・ファイル受け渡しの手順を追加しています。Claude上での一連の問題生成は今回未検証です。
 
+> [!NOTE]
+> 2026年12月30日に、手順をVideoQ公式MCP（`https://videoq.jp/api/mcp`）のツールに合わせました。公開されているツールの定義と照合したもので、**公式MCPにつないだ動作は未確認です**。公式MCPは再生リンクを返さないため、動画を小窓で開くアドレス（`playbackBase`）はVideoQの管理者に確認してください。
+
 ## Claude Webで使う
 
-1. [VideoQ MCP導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)のClaude向け手順でコネクタを登録し、本人のVideoQアカウントで認可します。
+1. コネクタに名前「VideoQ MCP」、URL `https://videoq.jp/api/mcp` を登録し、本人のVideoQアカウントで認可します。権限は読み取り（`videoq.read`）だけで足ります。
 2. Claudeの設定でコード実行・ファイル作成を有効にします。
 3. 「プラグイン」→「追加」→アップロードからClaude用ZIPを登録します。「カスタマイズ」の画面が表示される場合は「Skills」→「＋」→スキル作成→アップロードを使います。
 4. スキルを有効にし、新しいチャットでVideoQ MCPコネクタを有効にして、次の準備確認を依頼します。
@@ -34,11 +37,11 @@ cp -R skills/claude/videoq-review-quiz /path/to/project/.claude/skills/
 
 ### VideoQ MCPを接続する
 
-作業プロジェクトのターミナルで設定します。接続先は管理者の[導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)で確認してください。
+作業プロジェクトのターミナルで設定します。
 
 ```bash
-claude mcp add --transport http videoq-mcp https://mprg-videoq-mcp.tail6b31a4.ts.net/api/mcp/materials
-claude mcp login videoq-mcp
+claude mcp add --transport http videoq https://videoq.jp/api/mcp
+claude mcp login videoq
 ```
 
 ブラウザで本人のVideoQアカウントを認可し、新しいClaude Codeセッションを開きます。接続済みなら追加を繰り返す必要はありません。詳細は[Claude Code公式のMCP設定](https://code.claude.com/docs/en/mcp)を参照してください。

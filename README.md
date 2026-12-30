@@ -10,6 +10,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 | videoq-question-trends | VideoQの質問履歴または質問CSVを分類・集計し、根拠質問IDと具体例付きで授業の補足案を作成。字幕照合は任意 | [ZIP](dist/videoq-question-trends-chatgpt.zip)・[使い方](docs/question-trends-chatgpt.md) | [ZIP](dist/videoq-question-trends-claude.zip)・[使い方](docs/question-trends-claude.md) |
 | videoq-learning-map | 講義テーマ・主要概念・キーワードの粒度を切り替え、知識グラフの各ノードから動画の該当場面を視聴。用語索引のデータがあれば用語の段も表示 | [ZIP](dist/videoq-learning-map-chatgpt.zip)・[使い方](docs/learning-map.md) | [ZIP](dist/videoq-learning-map-claude.zip)・[使い方](docs/learning-map.md) |
 | videoq-term-index | 講義の用語を検索し、先生が説明している場面の動画を開ける用語索引HTMLを作成 | [ZIP](dist/videoq-term-index-chatgpt.zip)・[使い方](docs/term-index.md) | [ZIP](dist/videoq-term-index-claude.zip)・[使い方](docs/term-index.md) |
+| videoq-question-shorts | 学生の質問ごとに、答えになる講義の場面を選び、縦型の画面で1問ずつ振り返れるショート動画の視聴ページを作成 | 未対応 | [ZIP](dist/videoq-question-shorts-claude.zip)・[使い方](docs/question-shorts.md) |
 
 ## 復習問題作成スキル（videoq-review-quiz）
 
@@ -29,7 +30,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 
 ## 質問ログ分析スキル（videoq-question-trends）
 
-VideoQの質問履歴（videoq.jp本体のMCP）または質問ログCSVを読み込み、よく出る質問と授業で補足したい点をまとめます。CSVは質問本文の列があれば分析できます。会話ログの場合は学生とAIの発言を区別し、日時・講義の列があれば対応する集計も行います。主テーマと質問の種類を分類し、先生向けレポートと分類CSVを作成します。VideoQ MCPは、補足候補を字幕と照合するときに使います。
+VideoQの質問履歴または質問ログCSVを読み込み、よく出る質問と授業で補足したい点をまとめます。CSVは質問本文の列があれば分析できます。会話ログの場合は学生とAIの発言を区別し、日時・講義の列があれば対応する集計も行います。主テーマと質問の種類を分類し、先生向けレポートと分類CSVを作成します。VideoQ MCPは、補足候補を字幕と照合するときに使います。
 
 [架空データと出力例](examples/question-trends/README.md)・[検証範囲](docs/question-trends-verification.md)。ChatGPT版は添付・ダウンロード、Claude版はWeb版の添付とClaude Codeのローカル作業に対応した手順です。ChatGPT版は実登録からサンプルCSVの分析・レポートと分類CSVのダウンロードまで確認済みです。Claude版の一連の分析実行は未検証です。
 
@@ -49,9 +50,15 @@ VideoQ MCPで講義動画と字幕を参照し、科目全体で何をどの順�
 
 [ChatGPT版ZIP](dist/videoq-term-index-chatgpt.zip) · [Claude版ZIP](dist/videoq-term-index-claude.zip) · [使い方と動作確認の範囲](docs/term-index.md)
 
+## 質問ショート動画作成スキル（videoq-question-shorts）
+
+学生の質問をまとめ、字幕から答えになる場面を選び、質問と要点を縦型の画面にまとめた視聴ページを作成します。講義動画はVideoQのサーバーから小窓で再生し、場面の終わりで自動で止まります。上下のスワイプで質問を次々に振り返れます。講義で答えていない質問は動画にせず、先生用の確認表に残します。動画ファイルは作らず、視聴にはVideoQへのログインが必要です。
+
+[Claude版ZIP](dist/videoq-question-shorts-claude.zip) · [使い方と動作確認の範囲](docs/question-shorts.md)
+
 ## はじめに
 
-1. 字幕を使う場合は[VideoQ MCP導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)に従い、利用するAIにVideoQ MCPを接続します。質問CSVだけの分析では接続は不要です。
+1. 字幕や質問履歴を使う場合は、利用するAIにVideoQ公式MCP（`https://videoq.jp/api/mcp`）を接続します。手順は[ChatGPT](docs/chatgpt.md)・[Claude](docs/claude.md)の説明を参照してください。質問CSVだけの分析では接続は不要です。
 2. 上の表から利用するAI向けのZIPと使い方を選び、スキルを登録します。GitHubのZIP表示ページではダウンロードボタンを使用します。
 3. 新しいチャットで利用ガイドの例を使って依頼します。
 
@@ -80,11 +87,14 @@ python3 scripts/package.py chatgpt videoq-learning-map
 python3 scripts/package.py claude videoq-learning-map
 python3 scripts/package.py chatgpt videoq-term-index
 python3 scripts/package.py claude videoq-term-index
+python3 scripts/package.py claude videoq-question-shorts
 ```
 
 実際の講義の字幕、生成した問題・用語索引、先生用の解答、学生の質問ログ・分析結果、認証情報はこのリポジトリに保存しないでください。`examples/` は架空データのみです。
 
 ## 動作確認
+
+どのスキルも、**VideoQ公式MCPにつないだ動作は未確認です**。手順は2026年12月30日時点の公開されたツールの定義に合わせています。以下の確認結果は、研究室の教材用MCPまたはCSVを使ったときのものです。
 
 [復習問題作成スキルの検証結果と確認範囲](docs/verification.md)を参照してください。
 
