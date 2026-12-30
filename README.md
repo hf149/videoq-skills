@@ -9,6 +9,7 @@ VideoQ MCPを使って講義動画・字幕・教材を活用するためのス�
 | videoq-review-quiz | 講義字幕から学生用の復習問題HTML、先生用の解答・解説、要確認箇所一覧を作成 | [ZIP](dist/videoq-review-quiz-chatgpt.zip)・[使い方](docs/chatgpt.md) | [ZIP](dist/videoq-review-quiz-claude.zip)・[使い方](docs/claude.md) |
 | videoq-question-trends | 質問CSVを分類・集計し、根拠質問IDと具体例付きで授業の補足案を作成。字幕照合は任意 | [ZIP](dist/videoq-question-trends-chatgpt.zip)・[使い方](docs/question-trends-chatgpt.md) | [ZIP](dist/videoq-question-trends-claude.zip)・[使い方](docs/question-trends-claude.md) |
 | videoq-learning-map | 講義テーマ・主要概念・キーワードの粒度を切り替え、知識グラフの各ノードから動画の該当場面を視聴 | [ZIP](dist/videoq-learning-map-chatgpt.zip)・[使い方](docs/learning-map.md) | [ZIP](dist/videoq-learning-map-claude.zip)・[使い方](docs/learning-map.md) |
+| videoq-term-index | 講義の用語を検索し、先生が説明している場面の動画を開ける用語さくいんHTMLを作成 | [ZIP](dist/videoq-term-index-chatgpt.zip)・[使い方](docs/term-index.md) | [ZIP](dist/videoq-term-index-claude.zip)・[使い方](docs/term-index.md) |
 
 ## 復習問題作成スキル（videoq-review-quiz）
 
@@ -40,6 +41,12 @@ VideoQ MCPで講義動画と字幕を参照し、科目全体で何をどの順�
 
 [ChatGPT版ZIP](dist/videoq-learning-map-chatgpt.zip) · [Claude版ZIP](dist/videoq-learning-map-claude.zip) · [依頼文の例と粒度の切り替え方](docs/learning-map.md)
 
+## 用語さくいん作成スキル（videoq-term-index）
+
+講義字幕とスライドから用語を選び、読み・英語・1文の説明と、説明している場面をまとめたHTMLを作成します。学生はひらがなや英語でも用語を検索でき、場面を選ぶとVideoQの動画がその時刻から小窓で開きます。複数の講義に出てくる用語は1項目にまとまり、五十音順・講義順の並べ替えと講義での絞り込みに対応しています。
+
+[ChatGPT版ZIP](dist/videoq-term-index-chatgpt.zip) · [Claude版ZIP](dist/videoq-term-index-claude.zip) · [使い方と動作確認の範囲](docs/term-index.md)
+
 ## はじめに
 
 1. 字幕を使う場合は[VideoQ MCP導入ガイド](https://mprg-videoq-mcp.tail6b31a4.ts.net/setup)に従い、利用するAIにVideoQ MCPを接続します。質問CSVだけの分析では接続は不要です。
@@ -69,9 +76,11 @@ python3 scripts/package.py chatgpt videoq-question-trends
 python3 scripts/package.py claude videoq-question-trends
 python3 scripts/package.py chatgpt videoq-learning-map
 python3 scripts/package.py claude videoq-learning-map
+python3 scripts/package.py chatgpt videoq-term-index
+python3 scripts/package.py claude videoq-term-index
 ```
 
-実際の講義の字幕、生成した問題、先生用の解答、学生の質問ログ・分析結果、認証情報はこのリポジトリに保存しないでください。`examples/` は架空データのみです。
+実際の講義の字幕、生成した問題・用語さくいん、先生用の解答、学生の質問ログ・分析結果、認証情報はこのリポジトリに保存しないでください。`examples/` は架空データのみです。
 
 ## 動作確認
 

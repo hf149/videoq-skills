@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><!--SUBJECT--> 用語さくいん</title>
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1d2a2a;--sub:#5a6968;--line:#d5dcda;--main:#0b6b62;--soft:#e4f1ef}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;transition:padding-right .25s}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 16px}
+header .in,.wrap{max-width:760px;margin:0 auto}
+.brand{font-size:13px;color:var(--sub);letter-spacing:.08em;margin:0 0 2px}
+h1{font-size:25px;font-weight:600;line-height:1.4;margin:0;letter-spacing:.03em}
+.wrap{padding:18px 16px 60px}
+label{display:block;font-size:14px;color:var(--sub)}
+input,select{font:inherit;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:inherit}
+.tools{display:grid;gap:12px;margin-bottom:12px}
+.sort{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;min-height:42px;text-align:left}
+button:hover{border-color:var(--main)}
+button:focus-visible,input:focus-visible,select:focus-visible,article:focus-visible{outline:3px solid #6bb9b0;outline-offset:1px}
+.sort button[aria-pressed=true]{background:var(--soft);border-color:var(--main);font-weight:600}
+.note,#count{font-size:14px;color:var(--sub);margin:6px 0}
+h2{font-size:15px;color:var(--main);margin:26px 0 8px;border-bottom:2px solid #a9cfca}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 10px}
+h3{font-size:18px;margin:0;line-height:1.5}
+h3 small{font-size:13px;color:var(--sub);font-weight:400;margin-left:10px}
+article p{margin:2px 0 10px}
+.scenes{display:grid;gap:6px}
+.scene{display:flex;gap:4px 14px;flex-wrap:wrap;align-items:baseline;justify-content:space-between;width:100%}
+.scene .t{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.scene .k{font-size:12px;background:var(--main);color:#fff;border-radius:4px;padding:2px 7px;margin-right:8px}
+.scene .l{font-size:13px;color:var(--sub);display:block}
+.scene[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--main)}
+.rel{font-size:14px;color:var(--sub);margin-top:8px;display:flex;flex-wrap:wrap;gap:0 12px;align-items:center}
+.rel button{border:0;background:none;color:var(--main);text-decoration:underline;padding:4px 0;min-height:32px;font-size:14px}
+.watch{border:1px solid #a9cfca;border-left:5px solid var(--main);background:var(--soft);border-radius:8px;padding:12px 16px;margin:4px 0}
+.watch b{display:block;font-size:17px}
+.watch .stop{font-weight:600;margin:2px 0 10px}
+.track{position:relative;height:10px;border-radius:5px;background:#c5dbd8}
+.track i{position:absolute;top:0;height:100%;min-width:6px;border-radius:5px;background:var(--main)}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-bottom:10px}
+#rows{margin:10px 0}#rows button{width:44px;padding:0;text-align:center}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+#msg{color:#9b2c1f;font-size:14px}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="in"><p class="brand"><!--SUBJECT--></p><h1>用語さくいん</h1></div></header>
+<main class="wrap">
+<div class="tools">
+<div><label for="q">用語をさがす(ひらがな・英語でもさがせます)</label><input type="search" id="q" autocomplete="off" placeholder="用語・よみ・英語"></div>
+<div id="lecBox"><label for="lec">講義</label><select id="lec"></select></div>
+<div class="sort"><button id="byKana">五十音順</button><button id="byTime">講義に出てくる順</button></div>
+</div>
+<p class="note">場面を押すと、講義動画が画面右上の小窓で開きます。初回はVideoQへのログインが必要です。</p>
+<div id="msg" role="status"></div>
+<div id="count" aria-live="polite"></div>
+<nav id="rows" class="btns" aria-label="見出しへ移動"></nav>
+<div id="list"></div>
+</main>
+<script>
+const L=/*DATA*/[];
+const VIDEO=/*CONFIG*/{}.playbackBase;
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const sec=t=>t.split(':').reduce((m,s)=>m*60+ +s,0);
+const mmss=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+// 検索用に、全角半角・大文字小文字・カタカナひらがなの違いをなくす
+const norm=s=>s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\sー・]/g,'');
+// 同じ用語が複数の講義に出るときは、1つの項目にまとめる
+const T=new Map();
+L.forEach((lec,n)=>lec.terms.forEach(t=>{
+  const m=T.get(t.name)||{...t,alias:[],scenes:[],related:[]};T.set(t.name,m);
+  m.alias.push(...t.alias);m.related=[...new Set([...m.related,...t.related])];
+  m.scenes.push(...t.scenes.map(([s,e,label,main])=>({s,e,label,main,lec,n})));
+}));
+T.forEach(t=>{t.top=[t.name,t.kana,t.en].map(norm).join('|')});
+T.forEach(t=>t.key=[t.name,t.kana,t.en,...t.alias].map(norm).join('|'));
+const ROWS=[['あ行','あいうえお'],['か行','かきくけこがぎぐげご'],['さ行','さしすせそざじずぜぞ'],['た行','たちつてとだぢづでど'],['な行','なにぬねの'],['は行','はひふへほばびぶべぼぱぴぷぺぽ'],['ま行','まみむめも'],['や行','やゆよ'],['ら行','らりるれろ'],['わ行','わをん']];
+const row=k=>(ROWS.find(r=>r[1].includes(k[0]))||['その他'])[0];
+let order='kana',pop=null,popBox=null,popTimer=0;
+function openVideo(v){
+  const W=screen.availWidth,H=screen.availHeight,w=Math.min(976,Math.max(480,Math.round(W*.46))),h=Math.min(H-60,Math.round((w-16)*9/16)+104);
+  popBox={left:(screen.availLeft||0)+W-w};
+  pop=window.open(`${VIDEO}${v.lec.courseId}/${v.lec.videoId}?t=${sec(v.s)}`,'videoqHint',`popup=yes,width=${w},height=${h},left=${popBox.left},top=${screen.availTop||0}`);
+  if(!pop){popBox=null;$('msg').textContent='小窓が開けませんでした。ブラウザでポップアップを許可してください。';window.scrollTo(0,0);return false}
+  $('msg').textContent='';pop.focus();aside();
+  // ログイン画面を通ると小窓の状態を読めなくなるため、しばらく開いていた場合だけ「閉じた」と判断する
+  clearInterval(popTimer);let alive=0;
+  popTimer=setInterval(()=>{if(!pop.closed)alive++;else{clearInterval(popTimer);if(alive>=8)endVideo()}},1000);
+  return true;
+}
+// 小窓に隠れる分だけ、画面を左に寄せる(狭くなりすぎるときは寄せない)
+function aside(){const over=popBox?Math.max(0,window.screenX+window.outerWidth-popBox.left):0;
+  document.body.style.paddingRight=over&&window.innerWidth-over>=420?over+'px':''}
+function clearWatch(){document.querySelectorAll('.watch').forEach(e=>e.remove());document.querySelectorAll('.scene').forEach(b=>b.setAttribute('aria-pressed',false))}
+function endVideo(){clearInterval(popTimer);try{if(pop)pop.close()}catch(e){}pop=popBox=null;aside();clearWatch()}
+function watchCard(v){
+  const s=sec(v.s),e=sec(v.e),d=v.lec.lastSubtitleSeconds,len=e-s,bar=el('i');
+  bar.style.left=s/d*100+'%';bar.style.width=len/d*100+'%';
+  const track=el('div',{className:'track'},bar);track.setAttribute('aria-hidden','true');
+  return el('div',{className:'watch'},el('b',{textContent:`見る範囲 ${v.s} 〜 ${v.e}`}),
+    el('div',{className:'stop',textContent:`小窓の再生ボタンを押し、${v.e} になったら止めましょう(約${len<60?len+'秒':Math.floor(len/60)+'分'+(len%60?len%60+'秒':'')})`}),
+    track,el('div',{className:'ends'},el('span',{textContent:'0:00'}),el('span',{textContent:mmss(d)})),
+    el('div',{className:'btns'},el('button',{textContent:'↺ 最初から見直す',onclick:()=>openVideo(v)}),el('button',{textContent:'小窓を閉じる',onclick:endVideo})));
+}
+function card(t,scenes){
+  const box=el('div',{className:'scenes'},...scenes.map(v=>{
+    const left=el('span',{},...(v.main?[el('span',{className:'k',textContent:'くわしい説明'})]:[]),v.label);
+    if(L.length>1)left.append(el('span',{className:'l',textContent:v.lec.title}));
+    const b=el('button',{className:'scene',onclick:()=>{if(!openVideo(v))return;clearWatch();b.setAttribute('aria-pressed',true);b.after(watchCard(v))}},left,el('span',{className:'t',textContent:`▶ ${v.s}〜${v.e}`}));
+    b.setAttribute('aria-pressed',false);return b}));
+  const a=el('article',{tabIndex:-1},el('h3',{},t.name,el('small',{textContent:t.en})),el('p',{textContent:t.desc}),box);
+  a.dataset.term=t.name;
+  const rel=t.related.filter(r=>T.has(r));
+  if(rel.length)a.append(el('div',{className:'rel'},'関連する用語:',...rel.map(r=>el('button',{textContent:r,onclick:()=>jump(r)}))));
+  return a;
+}
+function jump(name){$('q').value='';if(L.length>1)$('lec').value='';draw();const a=[...document.querySelectorAll('article')].find(e=>e.dataset.term===name);a.scrollIntoView({block:'center'});a.focus({preventScroll:true})}
+function draw(){
+  const q=norm($('q').value),lec=$('lec').value;
+  const first=v=>v.n*1e6+sec(v.s);
+  let items=[...T.values()].filter(t=>t.key.includes(q)).map(t=>[t,t.scenes.filter(v=>!lec||v.n===+lec)]).filter(x=>x[1].length);
+  const low=x=>Math.min(...x[1].map(first));
+  const kanaSort=(a,b)=>a[0].kana.localeCompare(b[0].kana,'ja'),hit=x=>x[0].top.includes(q)?0:1,exact=x=>x[0].top.split('|').includes(q);
+  items.sort(q?(a,b)=>hit(a)-hit(b)||exact(b)-exact(a)||kanaSort(a,b):order==='kana'?kanaSort:(a,b)=>low(a)-low(b));
+  const out=[];let h='';
+  items.forEach(x=>{const g=q?(hit(x)?'別名・関連語が一致':'用語名が一致'):order==='kana'?row(x[0].kana):L[Math.floor(low(x)/1e6)].title;if(g!==h)out.push(el('h2',{textContent:h=g}));out.push(card(...x))});
+  $('list').replaceChildren(...out);
+  $('rows').replaceChildren(...(q||order!=='kana'?[]:out.filter(e=>e.tagName==='H2').map(h=>el('button',{textContent:h.textContent[0],ariaLabel:h.textContent,onclick:()=>h.scrollIntoView()}))));
+  $('count').textContent=items.length?`${items.length}語`:'見つかりませんでした。短い言葉や、ひらがなでもさがしてみてください。';
+  $('byKana').setAttribute('aria-pressed',order==='kana');$('byTime').setAttribute('aria-pressed',order!=='kana');
+}
+$('lec').append(...(L.length>1?[el('option',{value:'',textContent:'すべての講義'})]:[]),...L.map((l,n)=>el('option',{value:n,textContent:l.title})));
+$('lec').onchange=$('q').oninput=draw;
+$('byKana').onclick=()=>{order='kana';draw()};$('byTime').onclick=()=>{order='time';draw()};
+addEventListener('resize',aside);
+draw();
+</script>
+</body>
+</html>

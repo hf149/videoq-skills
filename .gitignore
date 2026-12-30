@@ -15,3 +15,8 @@ review-quiz.html
 /question-trends/
 質問傾向レポート.md
 分類結果.csv
+index-data/
+term-index/
+!skills/*/videoq-term-index/
+term-index.html
+用語さくいん作業データ.zip
